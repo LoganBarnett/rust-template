@@ -36,8 +36,7 @@
     foundation,
     org-fmt,
   } @ inputs: let
-    forAllSystems =
-      nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
+    forAllSystems = nixpkgs.lib.genAttrs foundation.lib.systemsSupported;
     perSystem = forAllSystems (system: let
       # Hoisted so the quarantined `pkgsUnfreeFor` instance below (used only
       # when this project links Apple frameworks) stays overlay-consistent with
@@ -115,11 +114,8 @@
       # Native Windows PE variants (`<key>-{x86_64,aarch64}-windows`),
       # cross-compiled via llvm-mingw for the gnullvm targets — no Microsoft
       # SDK, no Cygwin/MSYS2 runtime; a pure-Rust binary needs only the OS
-      # Universal CRT (Windows 10+).  Unlike the darwin cross build this is
-      # host-agnostic (llvm-mingw ships a per-host toolchain), so it builds on
-      # the Linux CI runners and on a contributor's Mac alike.  Requires a
-      # toolchain ≥ Rust 1.91 for the aarch64 gnullvm std — see
-      # CONTRIBUTING.org.
+      # Universal CRT (Windows 10+).  Unlike the darwin cross build this builds
+      # on every host in foundation.lib.systemsSupported.
       windowsCrossPackages = foundation.lib.mkWindowsCrossPackages {
         inherit self pkgs system crates crane commonArgs;
       };
@@ -161,9 +157,9 @@
         (name: _: nixpkgs.lib.hasSuffix "-aarch64-darwin" name)
         darwinCrossPackages;
       # The x86_64 subset of the Windows cross outputs, smoke-tested under wine.
-      # These are non-empty on every host (the Windows helper is host-agnostic),
-      # so the wine check below is gated on `system == "x86_64-linux"` rather
-      # than on emptiness: wine runs a win64 PE reliably only there.
+      # These are non-empty on every host in foundation.lib.systemsSupported, so
+      # the wine check below is gated on `system == "x86_64-linux"` rather than
+      # on emptiness.  wine runs a win64 PE reliably only there.
       windowsX86Packages =
         nixpkgs.lib.filterAttrs
         (name: _: nixpkgs.lib.hasSuffix "-x86_64-windows" name)

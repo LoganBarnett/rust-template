@@ -131,8 +131,8 @@ jobs:
   # *toolchain* build (the autoPatchelf-on-Linux step) and gnullvm linking, but
   # not the C compiler path this fixture drives.  Repo-specific, like the
   # fixtures above — spawned projects have no such crate.  Only x86_64-linux
-  # produces the cross output, hence ubuntu; llvm-mingw is host-agnostic, so
-  # both Windows arches cross-build here off one toolchain.
+  # produces the cross output, hence ubuntu.  One llvm-mingw toolchain covers
+  # both Windows arches.
   windows-cross-fixture:
     name: Windows cross fixture build
     runs-on: ubuntu-24.04

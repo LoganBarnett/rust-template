@@ -17,10 +17,10 @@
 #
 # `windowsPackages` is an attrset of the x86_64 Windows cross derivations to
 # smoke-test (the `-x86_64-windows`-suffixed subset of a flake's packages); only
-# the values (derivations exposing `$out/bin/<binary>.exe`) are used.  Because
-# the Windows helper is host-agnostic, that subset is non-empty on every host,
-# so the caller gates this check on `system == "x86_64-linux"` (the one host
-# where wine runs a win64 PE reliably) rather than on emptiness.
+# the values (derivations exposing `$out/bin/<binary>.exe`) are used.  That
+# subset is non-empty on every host in systems-supported.nix, so the caller
+# gates this check on `system == "x86_64-linux"` rather than on emptiness.
+# That is the one host where wine runs a win64 PE reliably.
 {
   # A per-system nixpkgs, used for `wine64` and `runCommand`.
   pkgs,

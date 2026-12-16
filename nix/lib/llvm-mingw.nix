@@ -20,10 +20,13 @@
 # variants are the UCRT build, matching the gnullvm targets' Universal CRT
 # runtime.
 #
-# Only the four host platforms below are covered (Linux and macOS, the CI
-# runners and a contributor's Mac); the helper errors on any other build host
-# rather than silently producing a broken toolchain.  Bump `version` and the
-# four hashes together when updating — one upstream tag ships all hosts.
+# Only the four host platforms below are covered.  Linux serves the CI runners
+# and macOS serves a contributor's Mac.  systems-supported.nix lists the same
+# hosts.  The assertion below keeps that list from growing past this table.
+# mkWindowsCrossPackages rejects any other build host before reaching this
+# file, so the throw below is a last resort for a direct caller.  Bump
+# `version` and the four hashes together when updating.  One upstream tag ships
+# all hosts.
 #
 # Returns a derivation whose `bin/` holds the per-arch wrappers
 # (`<arch>-w64-mingw32-clang`, `-clang++`, `-ar`, …) and `lld`.
@@ -52,10 +55,16 @@
       hash = "sha256-LKsCoulkvUqumBFQpFmF0HxlfPqNJElZ654tzF7t17E=";
     };
   };
+  systemsSupported = import ./systems-supported.nix;
   system = pkgs.stdenv.hostPlatform.system;
-  release =
+  release = assert lib.assertMsg
+  (lib.all (host: builtins.hasAttr host hostRelease) systemsSupported)
+  "llvm-mingw: hostRelease lacks a toolchain for ${
+    lib.concatStringsSep ", "
+    (lib.subtractLists (builtins.attrNames hostRelease) systemsSupported)
+  } from systems-supported.nix";
     hostRelease.${system}
-    or (throw "llvm-mingw: unsupported build host '${system}'");
+      or (throw "llvm-mingw: unsupported build host '${system}'");
   isLinux = pkgs.stdenv.hostPlatform.isLinux;
 in
   pkgs.stdenvNoCC.mkDerivation {

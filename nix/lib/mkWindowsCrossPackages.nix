@@ -19,13 +19,16 @@
 # GCC's, one toolchain (llvm-mingw) covers both architectures, and rustup ships
 # prebuilt std for each — so this helper needs a pinned toolchain ≥ 1.91.
 #
-# Unlike mkDarwinCrossPackages (gated to x86_64-linux because the Apple SDK
-# dependency breaks elsewhere and a Mac builds darwin natively), this helper is
-# host-agnostic: llvm-mingw ships a per-host toolchain (see llvm-mingw.nix), so
-# the Windows cross build runs on any supported build host — a Linux CI runner
-# or a contributor's Mac alike — and there is no `system` gate.  There is also
-# no signing step: Windows loads unsigned PEs, so none of the ad-hoc-signature
-# dance mkDarwinCrossPackages needs for arm64 Mach-O applies here.
+# Unlike mkDarwinCrossPackages, this helper runs on every host in
+# systems-supported.nix.  The darwin helper is gated to x86_64-linux because the
+# Apple SDK dependency breaks elsewhere and a Mac builds darwin natively.
+# llvm-mingw ships a toolchain for each supported host, so a Linux CI runner and
+# a contributor's Mac build the same outputs.  Any other build host is an error
+# that names the supported list.  It is never an empty set, so a flake
+# iterating a wider list than foundation.lib.systemsSupported learns the fix
+# from the message.  There is also no signing step: Windows loads unsigned PEs,
+# so none of the ad-hoc-signature dance mkDarwinCrossPackages needs for arm64
+# Mach-O applies here.
 #
 # Usage (mirrors the other cross helpers):
 #
@@ -47,9 +50,9 @@
   # host platform selects the llvm-mingw release; see llvm-mingw.nix.
   pkgs,
   # Accepted for call-site symmetry with the other mk*Packages helpers, but
-  # unused: the Windows cross build is driven by the *build host* (llvm-mingw
-  # ships a per-host toolchain), not by the Nix `system` being targeted, so
-  # this helper is host-agnostic and never returns an empty set on that basis.
+  # unused.  The host check below reads the pkgs host platform.  llvm-mingw.nix
+  # keys its toolchain table on the same value, so the two cannot disagree.  The
+  # helper never returns an empty set on the basis of `system`.
   system ? null,
   # Workspace crate map, the same value passed to mkRustPackages.
   crates,
@@ -63,10 +66,24 @@
 }: let
   lib = pkgs.lib;
   mkRustPackages = import ./mkRustPackages.nix;
+  systemsSupported = import ./systems-supported.nix;
+  hostSystem = pkgs.stdenv.hostPlatform.system;
   llvmMingw = import ./llvm-mingw.nix {inherit pkgs;};
   # rustc gnullvm target ⇽ the package-name suffix (arch-os, matching the
   # naming the other cross helpers use).
-  windowsTargets = {
+  #
+  # The host assertion sits on this set because the fold below forces it as
+  # soon as the result is listed.  An unsupported host therefore gets this
+  # message from `nix flake show` and `nix flake check` alike.  It arrives
+  # before any derivation is instantiated and before llvm-mingw's own throw.
+  # The message names the edit the calling flake needs.
+  windowsTargets = assert lib.assertMsg (lib.elem hostSystem systemsSupported) ''
+    mkWindowsCrossPackages: build host '${hostSystem}' is not in
+    foundation.lib.systemsSupported.  The supported hosts are
+    ${lib.concatStringsSep ", " systemsSupported}.  Iterate
+    foundation.lib.systemsSupported in flake.nix instead of
+    nixpkgs.lib.systems.flakeExposed.
+  ''; {
     x86_64-windows = "x86_64-pc-windows-gnullvm";
     aarch64-windows = "aarch64-pc-windows-gnullvm";
   };

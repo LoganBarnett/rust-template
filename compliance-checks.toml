@@ -135,6 +135,19 @@ target = "flake.nix"
 # and that string appears nowhere else in a spawn's flake.nix.
 contains = "rust-template"
 
+# The flake keys its per-system outputs by foundation.lib.systemsSupported
+# rather than nixpkgs.lib.systems.flakeExposed.  CI checks the flake for every
+# system it exposes, and the wider list fails that check on hosts the
+# toolchains do not cover.  This evaluates the spawn's flake and compares
+# the systems its packages are keyed by with the list its locked foundation
+# publishes.  A spawn that reaches the same set another way passes, and a
+# mention of the name in a comment does not.
+[[check]]
+id = "flake-systems-from-foundation"
+description = "The flake's packages are keyed by exactly the systems foundation.lib.systemsSupported names, so the per-system flake checks in CI evaluate only hosts the toolchains cover."
+kind = "flake-systems-from-foundation"
+output = "packages"
+
 # The bare `25.11` ref is a frozen release tag: it never receives backports,
 # so a spawn pinning it can never pick up fixes such as importCargoLock
 # fetching crates from static.crates.io (crates.io 403s generic curl
@@ -195,14 +208,15 @@ value = "true"
 when_foundation_feature = "auth"
 
 # The always-on Windows cross build, the mirror of the darwin check above.
-# Unlike darwin (which only runs on x86_64-linux), the Windows helper is
-# host-agnostic — it cross-compiles native Windows PEs via llvm-mingw for the
-# gnullvm targets on any host — so its `<crate>-{x86_64,aarch64}-windows`
-# outputs resolve on whatever system the checker runs on.  These evaluate the
-# flake rather than grepping it: a passing check proves the packages actually
-# resolve (which also forces the whole package set — including the opt-in MSVC
-# merge — to evaluate), not merely that a call producing them appears in the
-# text.  The crate prefix varies per spawn, so they match by name suffix.  See
+# The darwin helper runs only on x86_64-linux.  The Windows helper runs on
+# every host in foundation.lib.systemsSupported.  It cross-compiles native
+# Windows PEs via llvm-mingw for the gnullvm targets.  Its
+# `<crate>-{x86_64,aarch64}-windows` outputs therefore resolve on whatever
+# supported system the checker runs on.  These evaluate the flake rather than
+# grepping it.  A passing check proves the packages actually resolve, not
+# merely that a call producing them appears in the text.  Resolving them also
+# forces the whole package set to evaluate.  That includes the opt-in MSVC
+# merge.  The crate prefix varies per spawn, so they match by name suffix.  See
 # the "Windows binaries" section of CONTRIBUTING.org.
 [[check]]
 id = "flake-windows-x86-package"

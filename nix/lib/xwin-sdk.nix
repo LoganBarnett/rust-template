@@ -32,10 +32,11 @@
 # resolves the case at compile time for the rare C dependency that includes an
 # SDK header.
 #
-# The manifest version is pinned so the fetched SDK/CRT is reproducible; bump it
-# and re-pin `outputHash` together on a deliberate SDK update.  Both target
-# architectures are splatted from one fetch (`--arch x86_64,aarch64`), mirroring
-# how one llvm-mingw tree serves both gnullvm arches.
+# The fetch is pinned at three points: the channel manifest, the SDK version,
+# and the CRT version.  A deliberate SDK update bumps the manifest URL and
+# hash, the two versions, and `outputHash` together.  Both target
+# architectures are splatted from one fetch with `--arch x86_64,aarch64`.  One
+# llvm-mingw tree serves both gnullvm arches the same way.
 #
 # Returns a derivation whose tree is the splat sysroot, with a `crt/` subtree
 # (`include`, `lib/<arch>`) and a `sdk/` subtree (`include/{ucrt,um,shared}`,
@@ -43,8 +44,16 @@
 {pkgs}:
 pkgs.stdenvNoCC.mkDerivation {
   pname = "xwin-msvc-sdk";
-  # The Visual Studio manifest channel version, pinned for reproducibility.
-  version = "17";
+  # The pinned channel manifest describes this Visual Studio release.
+  version = "17.14.47";
+  # This is the Visual Studio 17 release channel manifest for 17.14.47.  It is
+  # fetched by the download URL the aka.ms alias resolved to rather than by the
+  # alias.  xwin reads the package manifest URL out of it.  Later channel
+  # updates therefore never reach this derivation.
+  channelManifest = pkgs.fetchurl {
+    url = "https://download.visualstudio.microsoft.com/download/pr/818333a1-5ddd-4c7f-90ab-8c5c9d9fe944/ed3b9b0dbf7910ab676d62db93031fe6709954463e9da2d13c1bd62f36328991/VisualStudio.17.Release.chman";
+    hash = "sha256-FMzdSSmqCLKjgfNcsZsv1lJC2y+ip904fFlbgXp+2Zs=";
+  };
   # xwin downloads, unpacks, and splats Microsoft's CRT/SDK — the whole point of
   # this derivation; the buildCommand below invokes it.
   nativeBuildInputs = [pkgs.xwin];
@@ -54,7 +63,7 @@ pkgs.stdenvNoCC.mkDerivation {
   # on every build host, so this single recursive hash is host-independent.
   outputHashMode = "recursive";
   outputHashAlgo = "sha256";
-  outputHash = "sha256-Gixx0Zkh0E5bCyEJXj780WUIlFfhxQ84/TsNjGoUivs=";
+  outputHash = "sha256-CyDPE2wWaPI6TyO+C0TV1VNv+H+RrKyLhrGUcVzz2SI=";
   # xwin fetches over HTTPS, so it needs the CA bundle.
   SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
   buildCommand = ''
@@ -65,10 +74,18 @@ pkgs.stdenvNoCC.mkDerivation {
     # whole derivation — and, since this is the only network step, an uncached
     # release build re-fetches on every run.  Retry a few times to ride out a
     # blip; retries do not change the fetched content, so outputHash is stable.
+    # The SDK is pinned to 10.0.22621 rather than the newer 10.0.26100.  The
+    # 26100.18 revision spells its payload paths with forward slashes.  xwin
+    # 0.6.7 matches the backslash spelling only and fails with "unable to find
+    # x86_64 headers".  xwin 0.10.0 accepts both spellings.  Move to 26100 once
+    # nixpkgs ships that or newer.  The CRT pin stops the CRT floating to the
+    # newest toolset in the manifest.  A float would change outputHash.
     xwin \
       --accept-license \
       --http-retry 5 \
-      --manifest-version 17 \
+      --manifest "$channelManifest" \
+      --sdk-version 10.0.22621 \
+      --crt-version 14.44.17.14 \
       --arch x86_64,aarch64 \
       --variant desktop \
       --cache-dir "$TMPDIR/xwin-cache" \

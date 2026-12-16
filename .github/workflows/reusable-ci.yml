@@ -274,6 +274,21 @@ jobs:
           done
           nix build --no-link --print-out-paths "${attrs[@]}"
 
+      # One nix process per system.  A single process evaluating every system
+      # holds them all in memory at once.  That starved the runner until it
+      # lost contact with GitHub.  The host system builds its checks.  Each
+      # other system is evaluated only.  The system list comes from the flake's
+      # packages.  Every spawn keys those by foundation.lib.systemsSupported.
+      # There is no argument we can pass to restrict `--all-systems` from doing
+      # all evaluations at once.
       - name: Run the flake checks
-        run: nix flake check --print-build-logs
-
+        run: |
+          nix flake check --print-build-logs
+          host=$(nix eval --raw --impure --expr builtins.currentSystem)
+          systems=$(nix eval --json .#packages --apply builtins.attrNames \
+            | jq --raw-output '.[]')
+          for system in $systems; do
+            if [ "$system" != "$host" ]; then
+              nix flake check --no-build --system "$system"
+            fi
+          done
