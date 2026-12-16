@@ -6,8 +6,8 @@
 # Microsoft code, needs no SDK, and is always on.  This helper exists only for
 # the rare dependency that requires the MSVC ABI (a prebuilt MSVC-only library,
 # MSVC-specific intrinsics), so it is strictly opt-in and produces nothing
-# unless a caller passes `xwinSdk`.  It targets `x86_64-pc-windows-msvc` and,
-# like the gnullvm helper, is host-agnostic and needs no code signing.
+# unless a caller passes `xwinSdk`.  It targets `x86_64-pc-windows-msvc`, is
+# host-agnostic, and needs no code signing.
 #
 # It is x86_64-only on purpose.  `aarch64-pc-windows-msvc` is a Tier-1 target,
 # but the `cc` crate drives that triple through clang's GNU driver rather than

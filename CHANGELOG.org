@@ -3,8 +3,15 @@
 
 * Upcoming
 ** Added
+1. CI checks the flake for every supported system on every push.  See
+   Breaking for the =flake.nix= edit spawns need.
 ** Fixes
+1. The opt-in MSVC release build no longer breaks when Microsoft updates the
+   Visual Studio manifest.  The build targets Windows SDK 10.0.22621.  Spawns
+   with =windows-msvc= on pick it up with a compliance sync.
 ** Breaking
+1. Spawn CI fails until =flake.nix= iterates =foundation.lib.systemsSupported=
+   instead of =nixpkgs.lib.systems.flakeExposed=.  Run a compliance sync.
 ** Maintenance
 ** Security
 * v0.149.0

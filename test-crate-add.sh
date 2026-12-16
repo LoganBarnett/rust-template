@@ -125,13 +125,15 @@ assert_flake_eval() {
     local show_args=(
         --override-input foundation "git+file://$SCRIPT_DIR"
         --no-update-lock-file
+        --all-systems
         "$dir"
     )
     if ! nix "${nix_args[@]}" flake show "${show_args[@]}" \
             >/dev/null 2>&1; then
         echo "  assertion failed: nix flake show failed for $dir" >&2
+        # The output tree precedes the error, so the tail holds the message.
         nix "${nix_args[@]}" flake show "${show_args[@]}" 2>&1 \
-            | sed 's/^/    /' | head -30 >&2
+            | sed 's/^/    /' | tail --lines=30 >&2
         return 1
     fi
 }

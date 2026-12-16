@@ -38,7 +38,8 @@
     org-fmt,
     nix-darwin,
   } @ inputs: let
-    forAllSystems = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
+    systemsSupported = import ./nix/lib/systems-supported.nix;
+    forAllSystems = nixpkgs.lib.genAttrs systemsSupported;
     overlays = [
       (import rust-overlay)
     ];
@@ -283,11 +284,11 @@
           commonArgs = commonArgsFor system;
         };
         # Native Windows PE variants (`<crate>-{x86_64,aarch64}-windows`),
-        # cross-compiled via llvm-mingw for the gnullvm targets.  Host-agnostic
-        # (see mkWindowsCrossPackages), so this builds on the Linux CI runners
-        # and on a contributor's Mac alike — no `system` gate like the darwin
-        # cross outputs.  compliance-cli is pure Rust, so its Windows build
-        # needs nothing beyond the toolchain.
+        # cross-compiled via llvm-mingw for the gnullvm targets.  Every host in
+        # systemsSupported has a toolchain, so this builds on the Linux CI
+        # runners and on a contributor's Mac alike.  It needs no `system` gate
+        # like the darwin cross outputs.  compliance-cli is pure Rust, so its
+        # Windows build needs nothing beyond the toolchain.
         windowsCrossPackages = mkWindowsCrossPackages {
           inherit self crane crates system;
           pkgs = pkgsFor system;
@@ -422,11 +423,11 @@
           (name: _: lib.hasSuffix "-aarch64-darwin" name)
           self.packages.${system};
         # The x86_64 Windows cross outputs, keyed `<crate>-x86_64-windows`.
-        # Unlike the darwin outputs these are non-empty on every host (the
-        # Windows helper is host-agnostic), so the wine smoke-test is gated on
-        # the system directly: wine runs a win64 PE reliably only on
-        # x86_64-linux (it cannot exec an aarch64 PE, and is flaky on Apple
-        # Silicon), so aarch64 Windows stays build-verified only.
+        # Unlike the darwin outputs these are non-empty on every host in
+        # systemsSupported, so the wine smoke-test is gated on the system
+        # directly.  wine runs a win64 PE reliably only on x86_64-linux.  It
+        # cannot exec an aarch64 PE and is flaky on Apple Silicon, so aarch64
+        # Windows stays build-verified only.
         windowsX86Packages =
           lib.filterAttrs
           (name: _: lib.hasSuffix "-x86_64-windows" name)
@@ -490,7 +491,7 @@
       mkNixosServiceEvalCheck = import ./nix/lib/mkNixosServiceEvalCheck.nix;
       mkWindowsMsvcCrossPackages = import ./nix/lib/mkWindowsMsvcCrossPackages.nix;
       xwinSdk = import ./nix/lib/xwin-sdk.nix;
-      inherit cargoHuskyHookSnippet mkCiShell;
+      inherit cargoHuskyHookSnippet mkCiShell systemsSupported;
     };
   };
 }

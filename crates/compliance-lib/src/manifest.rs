@@ -286,6 +286,17 @@ pub enum CheckKind {
     suffix: Option<String>,
     name: Option<String>,
   },
+  /// The spawn's flake output `output` is keyed by exactly the systems its
+  /// locked foundation input publishes as `lib.systemsSupported`.  A flake
+  /// that iterates `nixpkgs.lib.systems.flakeExposed` fails `nix flake check
+  /// --all-systems` on the hosts the toolchains do not cover.  Comparing the
+  /// evaluated keys rather than grepping flake.nix judges the outcome.  A
+  /// spawn that reaches the same set another way passes.  A mention in a
+  /// comment does not.  Only the attribute names are forced, so no package is
+  /// evaluated.
+  /// Requires the spawn's foundation input to resolve, so tests run it against
+  /// a spawn localized to the template under test.
+  FlakeSystemsFromFoundation { output: String },
   /// Evaluate the module at the flake output `module` (e.g.
   /// `darwinModules.server`) and confirm the option at `option` — a dotted
   /// path below `services.<name>` — is declared and defaults to `value`.  An
@@ -786,6 +797,12 @@ impl RawCheck {
         option: require(&id, &kind, "option", option)?,
         value: require(&id, &kind, "value", value)?,
       },
+      // Reaches through --argstr, so `output` needs no bare-identifier rule.
+      "flake-systems-from-foundation" => {
+        CheckKind::FlakeSystemsFromFoundation {
+          output: require(&id, &kind, "output", output)?,
+        }
+      }
       "nix-call-present" => {
         let function = require(&id, &kind, "function", function)?;
         require_nix_ident(&id, &kind, "function", &function)?;
@@ -1268,6 +1285,43 @@ mod tests {
             description = "d"
             kind = "nix-call-present"
             function = "foundation.lib.mkDarwinService"
+        "#;
+    let raw: RawManifest = toml::from_str(toml).unwrap();
+    let result = raw.check.into_iter().next().unwrap().validate();
+    assert!(matches!(result, Err(ComplianceError::ManifestInvalid { .. })));
+  }
+
+  #[test]
+  fn validates_the_flake_systems_check() {
+    let toml = r#"
+            [[check]]
+            id = "s"
+            description = "s"
+            kind = "flake-systems-from-foundation"
+            output = "packages"
+        "#;
+    let raw: RawManifest = toml::from_str(toml).unwrap();
+    let kind = raw
+      .check
+      .into_iter()
+      .next()
+      .unwrap()
+      .validate()
+      .unwrap()
+      .kind;
+    assert!(matches!(
+      kind,
+      CheckKind::FlakeSystemsFromFoundation { output } if output == "packages"
+    ));
+  }
+
+  #[test]
+  fn rejects_a_flake_systems_check_without_an_output() {
+    let toml = r#"
+            [[check]]
+            id = "s"
+            description = "s"
+            kind = "flake-systems-from-foundation"
         "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let result = raw.check.into_iter().next().unwrap().validate();

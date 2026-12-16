@@ -295,6 +295,9 @@ pub fn run_check(check: &Check, ctx: &SpawnContext) -> Verdict {
       option,
       value,
     ),
+    CheckKind::FlakeSystemsFromFoundation { output } => {
+      flake_systems_from_foundation(ctx.dir, ctx.template_dir, output)
+    }
     CheckKind::NixCallPresent { function, target } => {
       nix_call::nix_call_present(ctx.dir, function, target.as_deref())
     }
@@ -1789,6 +1792,22 @@ fn nix_module_option_default(
       ("option", OsStr::new(option)),
       ("expected", OsStr::new(expected)),
     ],
+  )
+}
+
+/// Compare the systems keying the spawn's flake output `output` with its
+/// locked foundation's `lib.systemsSupported`.
+/// `flake-systems-from-foundation.nix` does the evaluation.
+fn flake_systems_from_foundation(
+  dir: &Path,
+  template_dir: &Path,
+  output: &str,
+) -> Verdict {
+  nix_helper(
+    template_dir,
+    "flake-systems-from-foundation.nix",
+    output,
+    &[("spawn", dir.as_os_str()), ("output", OsStr::new(output))],
   )
 }
 

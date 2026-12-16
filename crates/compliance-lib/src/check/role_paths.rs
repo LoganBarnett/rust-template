@@ -245,6 +245,7 @@ pub(super) fn resolve_kind(
     | CheckKind::DevShellPackageAbsent { .. }
     | CheckKind::FlakeOutputPresent { .. }
     | CheckKind::NixModuleOptionDefault { .. }
+    | CheckKind::FlakeSystemsFromFoundation { .. }
     | CheckKind::DarwinModuleEvaluates { .. }
     | CheckKind::NixosModuleEvaluates { .. }
     | CheckKind::ProvenanceSchema => kind.clone(),

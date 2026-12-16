@@ -368,18 +368,18 @@ prebuilt fixed-output fetch, so nothing Microsoft-licensed is downloaded and no
 Docker image is involved.
 
 Unlike the darwin cross build (which only runs on ~x86_64-linux~), the Windows
-build is *host-agnostic*: ~nix build .#<crate>-x86_64-windows~ and its
-~-aarch64-windows~ sibling work on a contributor's Mac as readily as in CI.  Two
-constraints are worth knowing:
+build runs on every host in ~foundation.lib.systemsSupported~.  ~nix build
+.#<crate>-x86_64-windows~ and its ~-aarch64-windows~ sibling work there as
+readily as in CI.  Two constraints are worth knowing:
 
-1. the toolchain must be *Rust ≥ 1.91* — the floor at which the aarch64 gnullvm
-   standard library became available; the pinned ~rust-bin.stable.latest~ in the
-   emitted ~flake.nix~ satisfies this, so this only matters if you pin an older
-   toolchain; and
-2. CI verifies the *x86_64* binary by running it under ~wine~ (the
-   ~windowsSmoke~ flake check, gated to ~x86_64-linux~), while the *aarch64*
-   binary is build-verified only — no arm64-Windows runner exists, and ~wine~
-   cannot execute an arm64 PE.
+1. The toolchain must be Rust 1.91 or newer.  That is the floor at which the
+   aarch64 gnullvm standard library became available.  The pinned
+   ~rust-bin.stable.latest~ in the emitted ~flake.nix~ satisfies this, so this
+   only matters if you pin an older toolchain.
+2. CI verifies the *x86_64* binary by running it under ~wine~ in the
+   ~windowsSmoke~ flake check, gated to ~x86_64-linux~.  The *aarch64* binary is
+   build-verified only.  No arm64-Windows runner exists, and ~wine~ cannot
+   execute an arm64 PE.
 
 Windows release assets ship as =.zip= (with the =.exe= inside and the redundant
 suffix dropped from the archive name), the format Windows users expect, rather
@@ -410,10 +410,10 @@ practice this is not a licensing concern for a normal public binary: the default
 dynamic CRT redistributes nothing (the Universal CRT is an operating-system
 component on Windows 10 and later).
 
-Like the gnullvm build it is host-agnostic, so ~nix build
-.#<crate>-x86_64-windows-msvc~ works on a contributor's Mac.  Prefer the default
-gnullvm path and reach for this only when a dependency genuinely forces the MSVC
-ABI.
+Like the gnullvm build it runs on every host in
+~foundation.lib.systemsSupported~, so ~nix build .#<crate>-x86_64-windows-msvc~
+works on a contributor's machine.  Prefer the default gnullvm path and reach for
+this only when a dependency genuinely forces the MSVC ABI.
 
 * Changelog conventions
 
