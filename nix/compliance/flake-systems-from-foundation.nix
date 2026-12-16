@@ -4,8 +4,9 @@
 # Backs the `flake-systems-from-foundation` compliance check.  A flake that
 # iterates nixpkgs.lib.systems.flakeExposed fails `nix flake check
 # --all-systems` on the hosts the toolchains do not cover.  The check asserts
-# the outcome.  The output is keyed by exactly foundation.lib.systemsSupported.
-# Whether the name appears in flake.nix is not asked.
+# the outcome.  The output is keyed by exactly
+# foundation.lib.systemsSupportedForDevelopment.  Whether the name appears in
+# flake.nix is not asked.
 #
 # Invoked as:
 #
@@ -28,14 +29,14 @@
   flake = builtins.getFlake ("path:" + spawn);
   lib = flake.inputs.nixpkgs.lib;
   outputPath = lib.splitString "." output;
-  supported = flake.inputs.foundation.lib.systemsSupported or null;
+  supported = flake.inputs.foundation.lib.systemsSupportedForDevelopment or null;
   shown = lib.concatStringsSep ", ";
 in
   if !(flake.inputs ? foundation)
   then "fail: flake has no foundation input"
   else if supported == null
   then
-    "fail: the locked foundation has no lib.systemsSupported, "
+    "fail: the locked foundation has no lib.systemsSupportedForDevelopment, "
     + "run nix flake update foundation"
   else if !(lib.hasAttrByPath outputPath flake)
   then "fail: flake exposes no ${output}"
@@ -49,4 +50,4 @@ in
     then "ok"
     else
       "fail: ${output} is keyed by ${shown systems}, "
-      + "foundation.lib.systemsSupported is ${shown want}"
+      + "foundation.lib.systemsSupportedForDevelopment is ${shown want}"

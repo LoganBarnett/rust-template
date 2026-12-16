@@ -20,13 +20,14 @@
 # prebuilt std for each — so this helper needs a pinned toolchain ≥ 1.91.
 #
 # Unlike mkDarwinCrossPackages, this helper runs on every host in
-# systems-supported.nix.  The darwin helper is gated to x86_64-linux because the
-# Apple SDK dependency breaks elsewhere and a Mac builds darwin natively.
-# llvm-mingw ships a toolchain for each supported host, so a Linux CI runner and
-# a contributor's Mac build the same outputs.  Any other build host is an error
-# that names the supported list.  It is never an empty set, so a flake
-# iterating a wider list than foundation.lib.systemsSupported learns the fix
-# from the message.  There is also no signing step: Windows loads unsigned PEs,
+# systems-supported-for-development.nix.  The darwin helper is gated to
+# x86_64-linux because the Apple SDK dependency breaks elsewhere and a Mac
+# builds darwin natively.  llvm-mingw ships a toolchain for each supported
+# host, so a Linux CI runner and a contributor's Mac build the same outputs.
+# Any other build host is an error that names the supported list.  It is
+# never an empty set, so a flake iterating a wider list than
+# foundation.lib.systemsSupportedForDevelopment learns the fix from the
+# message.  There is also no signing step: Windows loads unsigned PEs,
 # so none of the ad-hoc-signature dance mkDarwinCrossPackages needs for arm64
 # Mach-O applies here.
 #
@@ -66,7 +67,8 @@
 }: let
   lib = pkgs.lib;
   mkRustPackages = import ./mkRustPackages.nix;
-  systemsSupported = import ./systems-supported.nix;
+  systemsSupportedForDevelopment = import ./systems-supported-for-development.nix;
+  releaseTargets = import ./releaseTargets.nix;
   hostSystem = pkgs.stdenv.hostPlatform.system;
   llvmMingw = import ./llvm-mingw.nix {inherit pkgs;};
   # rustc gnullvm target ⇽ the package-name suffix (arch-os, matching the
@@ -77,16 +79,21 @@
   # message from `nix flake show` and `nix flake check` alike.  It arrives
   # before any derivation is instantiated and before llvm-mingw's own throw.
   # The message names the edit the calling flake needs.
-  windowsTargets = assert lib.assertMsg (lib.elem hostSystem systemsSupported) ''
+  windowsTargets = assert lib.assertMsg (lib.elem hostSystem systemsSupportedForDevelopment) ''
     mkWindowsCrossPackages: build host '${hostSystem}' is not in
-    foundation.lib.systemsSupported.  The supported hosts are
-    ${lib.concatStringsSep ", " systemsSupported}.  Iterate
-    foundation.lib.systemsSupported in flake.nix instead of
+    foundation.lib.systemsSupportedForDevelopment.  The supported hosts are
+    ${lib.concatStringsSep ", " systemsSupportedForDevelopment}.  Iterate
+    foundation.lib.systemsSupportedForDevelopment in flake.nix instead of
     nixpkgs.lib.systems.flakeExposed.
-  ''; {
-    x86_64-windows = "x86_64-pc-windows-gnullvm";
-    aarch64-windows = "aarch64-pc-windows-gnullvm";
-  };
+  '';
+    releaseTargets {
+      inherit lib;
+      helper = "mkWindowsCrossPackages";
+      targetTriples = {
+        x86_64-windows = "x86_64-pc-windows-gnullvm";
+        aarch64-windows = "aarch64-pc-windows-gnullvm";
+      };
+    };
 in
   lib.foldlAttrs (
     acc: suffix: target: let

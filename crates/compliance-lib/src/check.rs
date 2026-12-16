@@ -17,6 +17,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod elm_frontend;
 mod module_evaluates;
 mod nix_call;
 mod provenance_schema;
@@ -315,6 +316,13 @@ pub fn run_check(check: &Check, ctx: &SpawnContext) -> Verdict {
         ctx.template_dir,
         "nixos-module-evaluates.nix",
         module,
+      )
+    }
+    CheckKind::ElmFrontendTracksCompiler => {
+      elm_frontend::elm_frontend_tracks_compiler(
+        ctx.dir,
+        ctx.template_dir,
+        ctx.provenance,
       )
     }
     CheckKind::ProvenanceSchema => {
@@ -1796,7 +1804,7 @@ fn nix_module_option_default(
 }
 
 /// Compare the systems keying the spawn's flake output `output` with its
-/// locked foundation's `lib.systemsSupported`.
+/// locked foundation's `lib.systemsSupportedForDevelopment`.
 /// `flake-systems-from-foundation.nix` does the evaluation.
 fn flake_systems_from_foundation(
   dir: &Path,

@@ -18,9 +18,9 @@
 # `windowsPackages` is an attrset of the x86_64 Windows cross derivations to
 # smoke-test (the `-x86_64-windows`-suffixed subset of a flake's packages); only
 # the values (derivations exposing `$out/bin/<binary>.exe`) are used.  That
-# subset is non-empty on every host in systems-supported.nix, so the caller
-# gates this check on `system == "x86_64-linux"` rather than on emptiness.
-# That is the one host where wine runs a win64 PE reliably.
+# subset is non-empty on every host in systems-supported-for-development.nix,
+# so the caller gates this check on `system == "x86_64-linux"` rather than on
+# emptiness.  That is the one host where wine runs a win64 PE reliably.
 {
   # A per-system nixpkgs, used for `wine64` and `runCommand`.
   pkgs,
@@ -32,13 +32,14 @@ pkgs.runCommand "windows-smoke-wine"
 ''
   set -euo pipefail
   shopt -s nullglob
-  # wine needs a writable HOME and prefix; crane's HOME=/homeless-shelter is
-  # read-only.  Silence wine's debug channels and disable the Mono/Gecko
-  # auto-install prompts (they would try to reach the network, which the sandbox
-  # forbids) so a bare `--help` run is all that happens.
+  # wine needs a writable HOME and prefix.  crane's HOME=/homeless-shelter is
+  # read-only.  Silence wine's fixme channel and disable the Mono/Gecko
+  # auto-install prompts.  They would reach the network.  The sandbox forbids
+  # that.  A bare `--help` run is then all that happens.  The err channel stays
+  # on so a failure below shows why a binary did not start.
   export HOME="$TMPDIR"
   export WINEPREFIX="$TMPDIR/wineprefix"
-  export WINEDEBUG=-all
+  export WINEDEBUG=fixme-all
   export WINEDLLOVERRIDES="mscoree=d;mshtml=d"
   # Initialize the prefix once up front so the per-binary runs below fail only
   # on the binary, not on first-run prefix setup.
@@ -50,9 +51,12 @@ pkgs.runCommand "windows-smoke-wine"
   }; do
     for exe in "$pkg"/bin/*.exe; do
       echo "running $(basename "$exe") --help under wine..." >&2
-      if ! wine64 "$exe" --help >/dev/null 2>&1; then
+      # wine 11 ships one `wine` loader.  The `wine64` loader it replaced is
+      # gone from the package, so calling it fails before the binary runs.
+      if ! wine "$exe" --help >/dev/null 2>"$TMPDIR/wine-stderr"; then
         echo "ERROR: $exe did not execute under wine (--help exited nonzero)." >&2
         echo "The x86_64 Windows cross binary links but does not run." >&2
+        cat "$TMPDIR/wine-stderr" >&2
         status=1
       fi
     done

@@ -28,14 +28,22 @@
   commonArgs,
   pkgs,
 }: let
+  # The compiler reads its package cache from `$ELM_HOME/<version>/`, so the
+  # layout follows the compiler nixpkgs ships.  A literal version strands the
+  # registry on a compiler bump, and the build then reaches for
+  # package.elm-lang.org inside the sandbox.  The `elm-version` in `elm.json`
+  # must name this same version.  Compliance reads both back through the
+  # `frontend` passthru below.
+  elmVersion = pkgs.elmPackages.elm.version;
   elmFrontend = pkgs.stdenv.mkDerivation {
     name = "rust-template-elm-frontend";
     src = ../../frontend;
     nativeBuildInputs = [pkgs.elmPackages.elm];
+    passthru = {inherit elmVersion;};
 
     configurePhase = pkgs.elmPackages.fetchElmDeps {
       elmPackages = import ../../frontend/elm-srcs.nix;
-      elmVersion = "0.19.1";
+      inherit elmVersion;
       registryDat = ../../frontend/registry.dat;
     };
 
@@ -64,4 +72,6 @@ in
       # Referencing the derivation here also makes it a build dependency, so
       # the Elm bundle is compiled before the crate build runs.
       RUST_TEMPLATE_FRONTEND_DIR = "${elmFrontend}";
+      # Compliance evaluates the frontend through this passthru.
+      passthru = (commonArgs.passthru or {}) // {frontend = elmFrontend;};
     })

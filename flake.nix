@@ -5,12 +5,9 @@
   description = "A Rust repository template.";
   inputs = {
     # LLM: Do NOT change this URL unless explicitly directed.  The bare
-    # `25.11` ref is a frozen release tag that never receives backports;
-    # `nixos-25.11` is the maintained release branch.  The branch is required
-    # here because `importCargoLock`'s fix to fetch crates from
-    # static.crates.io (crates.io now 403s generic curl User-Agents) exists
-    # only as a backport.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+    # `26.11` ref is a frozen release tag that never receives backports.
+    # `nixos-26.11` is the maintained release branch.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     rust-overlay.url = "github:oxalica/rust-overlay";
     crane.url = "github:ipetkov/crane";
     changelog-roller.url = "github:LoganBarnett/changelog-roller";
@@ -22,7 +19,7 @@
     # Pull in nix-darwin so we can do evaluations of service configs on
     # darwin.
     nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/nix-darwin-25.11";
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.11";
       # nix-darwin refuses to evaluate against a nixpkgs of another release, so
       # this branch tracks the nixpkgs pin above and the two bump together.
       inputs.nixpkgs.follows = "nixpkgs";
@@ -38,8 +35,9 @@
     org-fmt,
     nix-darwin,
   } @ inputs: let
-    systemsSupported = import ./nix/lib/systems-supported.nix;
-    forAllSystems = nixpkgs.lib.genAttrs systemsSupported;
+    systemsSupportedForDevelopment = import ./nix/lib/systems-supported-for-development.nix;
+    systemsSupportedForRelease = import ./nix/lib/systems-supported-for-release.nix;
+    forAllSystems = nixpkgs.lib.genAttrs systemsSupportedForDevelopment;
     overlays = [
       (import rust-overlay)
     ];
@@ -285,10 +283,10 @@
         };
         # Native Windows PE variants (`<crate>-{x86_64,aarch64}-windows`),
         # cross-compiled via llvm-mingw for the gnullvm targets.  Every host in
-        # systemsSupported has a toolchain, so this builds on the Linux CI
-        # runners and on a contributor's Mac alike.  It needs no `system` gate
-        # like the darwin cross outputs.  compliance-cli is pure Rust, so its
-        # Windows build needs nothing beyond the toolchain.
+        # systemsSupportedForDevelopment has a toolchain, so this builds on the
+        # Linux CI runners and on a contributor's Mac alike.  It needs no
+        # `system` gate like the darwin cross outputs.  compliance-cli is pure
+        # Rust, so its Windows build needs nothing beyond the toolchain.
         windowsCrossPackages = mkWindowsCrossPackages {
           inherit self crane crates system;
           pkgs = pkgsFor system;
@@ -424,10 +422,10 @@
           self.packages.${system};
         # The x86_64 Windows cross outputs, keyed `<crate>-x86_64-windows`.
         # Unlike the darwin outputs these are non-empty on every host in
-        # systemsSupported, so the wine smoke-test is gated on the system
-        # directly.  wine runs a win64 PE reliably only on x86_64-linux.  It
-        # cannot exec an aarch64 PE and is flaky on Apple Silicon, so aarch64
-        # Windows stays build-verified only.
+        # systemsSupportedForDevelopment, so the wine smoke-test is gated on
+        # the system directly.  wine runs a win64 PE reliably only on
+        # x86_64-linux.  It cannot exec an aarch64 PE and is flaky on Apple
+        # Silicon, so aarch64 Windows stays build-verified only.
         windowsX86Packages =
           lib.filterAttrs
           (name: _: lib.hasSuffix "-x86_64-windows" name)
@@ -491,7 +489,7 @@
       mkNixosServiceEvalCheck = import ./nix/lib/mkNixosServiceEvalCheck.nix;
       mkWindowsMsvcCrossPackages = import ./nix/lib/mkWindowsMsvcCrossPackages.nix;
       xwinSdk = import ./nix/lib/xwin-sdk.nix;
-      inherit cargoHuskyHookSnippet mkCiShell systemsSupported;
+      inherit cargoHuskyHookSnippet mkCiShell systemsSupportedForDevelopment systemsSupportedForRelease;
     };
   };
 }

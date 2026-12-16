@@ -72,11 +72,16 @@
 }: let
   lib = pkgs.lib;
   mkRustPackages = import ./mkRustPackages.nix;
+  releaseTargets = import ./releaseTargets.nix;
   # The darwin targets cross-built from x86_64-linux, keyed by the package-name
   # suffix (which matches the Nix darwin system names).
-  darwinTargets = {
-    aarch64-darwin = "aarch64-apple-darwin";
-    x86_64-darwin = "x86_64-apple-darwin";
+  darwinTargets = releaseTargets {
+    inherit lib;
+    helper = "mkDarwinCrossPackages";
+    targetTriples = {
+      aarch64-darwin = "aarch64-apple-darwin";
+      x86_64-darwin = "x86_64-apple-darwin";
+    };
   };
   # cargo's per-target RUSTFLAGS env var, e.g.
   # CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS.

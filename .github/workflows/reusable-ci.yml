@@ -276,11 +276,20 @@ jobs:
 
       # One nix process per system.  A single process evaluating every system
       # holds them all in memory at once.  That starved the runner until it
-      # lost contact with GitHub.  The host system builds its checks.  Each
-      # other system is evaluated only.  The system list comes from the flake's
-      # packages.  Every spawn keys those by foundation.lib.systemsSupported.
-      # There is no argument we can pass to restrict `--all-systems` from doing
-      # all evaluations at once.
+      # lost contact with GitHub.  There is no argument we can pass to restrict
+      # `--all-systems` from doing all evaluations at once.
+      #
+      # Nix keeps every evaluated value reachable until the process exits.
+      # That is https://github.com/NixOS/nix/issues/13483.  The earlier report
+      # is https://github.com/NixOS/nix/issues/7698.  The open fix at
+      # https://github.com/NixOS/nix/pull/15142 frees nixosConfigurations only.
+      # Lix shares the behaviour and tracks no fix as of 2026-12-16.
+      # Development here runs on Lix while CI runs Nix.  The workaround has to
+      # hold on both.
+      #
+      # The host system builds its checks.  Each other system is evaluated
+      # only.  The system list comes from the flake's packages.  Every spawn
+      # keys those by foundation.lib.systemsSupportedForDevelopment.
       - name: Run the flake checks
         run: |
           nix flake check --print-build-logs
