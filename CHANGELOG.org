@@ -3,6 +3,12 @@
 
 * Upcoming
 ** Added
+** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.150.0
+** Added
 1. CI checks the flake for every supported system on every push.  See
    Breaking for the =flake.nix= edit spawns need.
 ** Fixes
@@ -12,8 +18,6 @@
 ** Breaking
 1. Spawn CI fails until =flake.nix= iterates =foundation.lib.systemsSupported=
    instead of =nixpkgs.lib.systems.flakeExposed=.  Run a compliance sync.
-** Maintenance
-** Security
 * v0.149.0
 ** Added
 1. =llms.org= numbers its prose rules and adds one asking for numbered lists.
