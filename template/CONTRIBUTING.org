@@ -368,9 +368,9 @@ prebuilt fixed-output fetch, so nothing Microsoft-licensed is downloaded and no
 Docker image is involved.
 
 Unlike the darwin cross build (which only runs on ~x86_64-linux~), the Windows
-build runs on every host in ~foundation.lib.systemsSupported~.  ~nix build
-.#<crate>-x86_64-windows~ and its ~-aarch64-windows~ sibling work there as
-readily as in CI.  Two constraints are worth knowing:
+build runs on every host in ~foundation.lib.systemsSupportedForDevelopment~.
+~nix build .#<crate>-x86_64-windows~ and its ~-aarch64-windows~ sibling work
+there as readily as in CI.  Two constraints are worth knowing:
 
 1. The toolchain must be Rust 1.91 or newer.  That is the floor at which the
    aarch64 gnullvm standard library became available.  The pinned
@@ -411,9 +411,10 @@ dynamic CRT redistributes nothing (the Universal CRT is an operating-system
 component on Windows 10 and later).
 
 Like the gnullvm build it runs on every host in
-~foundation.lib.systemsSupported~, so ~nix build .#<crate>-x86_64-windows-msvc~
-works on a contributor's machine.  Prefer the default gnullvm path and reach for
-this only when a dependency genuinely forces the MSVC ABI.
+~foundation.lib.systemsSupportedForDevelopment~, so ~nix build
+.#<crate>-x86_64-windows-msvc~ works on a contributor's machine.  Prefer the
+default gnullvm path and reach for this only when a dependency genuinely forces
+the MSVC ABI.
 
 * Changelog conventions
 

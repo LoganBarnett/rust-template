@@ -107,7 +107,7 @@ impl Provenance {
   }
 
   /// The workspace member declaring `role`, if any.
-  fn role_member(&self, role: CrateRole) -> Option<&str> {
+  pub fn role_member(&self, role: CrateRole) -> Option<&str> {
     self
       .workspaces
       .iter()

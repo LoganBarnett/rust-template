@@ -20,13 +20,12 @@
 # variants are the UCRT build, matching the gnullvm targets' Universal CRT
 # runtime.
 #
-# Only the four host platforms below are covered.  Linux serves the CI runners
-# and macOS serves a contributor's Mac.  systems-supported.nix lists the same
-# hosts.  The assertion below keeps that list from growing past this table.
-# mkWindowsCrossPackages rejects any other build host before reaching this
-# file, so the throw below is a last resort for a direct caller.  Bump
-# `version` and the four hashes together when updating.  One upstream tag ships
-# all hosts.
+# Linux serves the CI runners and macOS serves a contributor's Mac.
+# systems-supported-for-development.nix lists the same hosts.  The assertion
+# below keeps that list from growing past this table.  mkWindowsCrossPackages
+# rejects any other build host before reaching this file, so the throw below
+# is a last resort for a direct caller.  Bump `version` and the three hashes
+# together when updating.  One upstream tag ships all hosts.
 #
 # Returns a derivation whose `bin/` holds the per-arch wrappers
 # (`<arch>-w64-mingw32-clang`, `-clang++`, `-ar`, …) and `lld`.
@@ -35,8 +34,7 @@
   version = "20260616";
   base = "https://github.com/mstorsjo/llvm-mingw/releases/download/${version}";
   # The upstream release asset per build host, with its fixed-output hash.  The
-  # macOS asset is a universal binary, so one entry serves both Apple
-  # architectures.
+  # macOS asset is a universal binary.
   hostRelease = {
     x86_64-linux = {
       file = "llvm-mingw-${version}-ucrt-ubuntu-22.04-x86_64.tar.xz";
@@ -46,23 +44,19 @@
       file = "llvm-mingw-${version}-ucrt-ubuntu-22.04-aarch64.tar.xz";
       hash = "sha256-5+XRNdk9Pyo76q6mM6Ww5mrHU5GlP+rmVDkZE912ECs=";
     };
-    x86_64-darwin = {
-      file = "llvm-mingw-${version}-ucrt-macos-universal.tar.xz";
-      hash = "sha256-LKsCoulkvUqumBFQpFmF0HxlfPqNJElZ654tzF7t17E=";
-    };
     aarch64-darwin = {
       file = "llvm-mingw-${version}-ucrt-macos-universal.tar.xz";
       hash = "sha256-LKsCoulkvUqumBFQpFmF0HxlfPqNJElZ654tzF7t17E=";
     };
   };
-  systemsSupported = import ./systems-supported.nix;
+  systemsSupportedForDevelopment = import ./systems-supported-for-development.nix;
   system = pkgs.stdenv.hostPlatform.system;
   release = assert lib.assertMsg
-  (lib.all (host: builtins.hasAttr host hostRelease) systemsSupported)
+  (lib.all (host: builtins.hasAttr host hostRelease) systemsSupportedForDevelopment)
   "llvm-mingw: hostRelease lacks a toolchain for ${
     lib.concatStringsSep ", "
-    (lib.subtractLists (builtins.attrNames hostRelease) systemsSupported)
-  } from systems-supported.nix";
+    (lib.subtractLists (builtins.attrNames hostRelease) systemsSupportedForDevelopment)
+  } from systems-supported-for-development.nix";
     hostRelease.${system}
       or (throw "llvm-mingw: unsupported build host '${system}'");
   isLinux = pkgs.stdenv.hostPlatform.isLinux;

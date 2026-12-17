@@ -248,6 +248,7 @@ pub(super) fn resolve_kind(
     | CheckKind::FlakeSystemsFromFoundation { .. }
     | CheckKind::DarwinModuleEvaluates { .. }
     | CheckKind::NixosModuleEvaluates { .. }
-    | CheckKind::ProvenanceSchema => kind.clone(),
+    | CheckKind::ProvenanceSchema
+    | CheckKind::ElmFrontendTracksCompiler => kind.clone(),
   }
 }

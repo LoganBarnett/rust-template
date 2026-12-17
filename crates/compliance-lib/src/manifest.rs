@@ -287,8 +287,9 @@ pub enum CheckKind {
     name: Option<String>,
   },
   /// The spawn's flake output `output` is keyed by exactly the systems its
-  /// locked foundation input publishes as `lib.systemsSupported`.  A flake
-  /// that iterates `nixpkgs.lib.systems.flakeExposed` fails `nix flake check
+  /// locked foundation input publishes as
+  /// `lib.systemsSupportedForDevelopment`.  A flake that iterates
+  /// `nixpkgs.lib.systems.flakeExposed` fails `nix flake check
   /// --all-systems` on the hosts the toolchains do not cover.  Comparing the
   /// evaluated keys rather than grepping flake.nix judges the outcome.  A
   /// spawn that reaches the same set another way passes.  A mention in a
@@ -327,6 +328,16 @@ pub enum CheckKind {
   /// `nixosModules.server`) inside a full nixpkgs configuration
   /// (`nixosSystem`) with the service enabled.
   NixosModuleEvaluates { module: String },
+  /// Evaluate the server package of the spawn's flake and confirm its Elm
+  /// frontend follows the compiler the spawn's nixpkgs ships.  The frontend's
+  /// `elmVersion` passthru and the `elm-version` in the `elm.json` it builds
+  /// from must both equal `pkgs.elmPackages.elm.version`.  The passthru fixes
+  /// where the elm2nix registry is laid out.  The expected version is read
+  /// from the spawn's own nixpkgs rather than written in the manifest, so the
+  /// check follows the pin instead of moving with it.  Requires the spawn's
+  /// foundation input to resolve, so tests run it against a spawn localized to
+  /// the template under test.
+  ElmFrontendTracksCompiler,
   /// The spawn's `rust-template.json` matches the typed provenance model, and
   /// every crate under `crates/` has a `workspaces` entry.  The engine's loader
   /// degrades an invalid file to an empty default so the other checks still
@@ -816,6 +827,7 @@ impl RawCheck {
       "nixos-module-evaluates" => CheckKind::NixosModuleEvaluates {
         module: require(&id, &kind, "module", module)?,
       },
+      "elm-frontend-tracks-compiler" => CheckKind::ElmFrontendTracksCompiler,
       "provenance-schema" => CheckKind::ProvenanceSchema,
       other => {
         return Err(ComplianceError::ManifestInvalid {
@@ -858,13 +870,13 @@ mod tests {
   #[test]
   fn validates_a_section_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "section-exists"
-            target = "CHANGELOG.org"
-            section = ["Upcoming", "Added"]
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "section-exists"
+      target = "CHANGELOG.org"
+      section = ["Upcoming", "Added"]
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert_eq!(check.id, "x");
@@ -880,13 +892,13 @@ mod tests {
   #[test]
   fn validates_a_template_paragraphs_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "template-paragraphs-in-order"
-            target = "CONTRIBUTING.org"
-            section = ["Changelog conventions"]
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "template-paragraphs-in-order"
+      target = "CONTRIBUTING.org"
+      section = ["Changelog conventions"]
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -905,12 +917,12 @@ mod tests {
     for section in ["", "section = []"] {
       let toml = format!(
         r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "template-paragraphs-in-order"
-            target = "llms.org"
-            {section}
+          [[check]]
+          id = "x"
+          description = "d"
+          kind = "template-paragraphs-in-order"
+          target = "llms.org"
+          {section}
         "#
       );
       let raw: RawManifest = toml::from_str(&toml).unwrap();
@@ -931,13 +943,13 @@ mod tests {
   #[test]
   fn validates_a_template_suite_passes_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "template-suite-passes"
-            suite = "test-widget.sh"
-            target = "widget.conf"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "template-suite-passes"
+      suite = "test-widget.sh"
+      target = "widget.conf"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -952,12 +964,12 @@ mod tests {
   #[test]
   fn template_suite_passes_requires_both_parameters() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "template-suite-passes"
-            suite = "test-widget.sh"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "template-suite-passes"
+      suite = "test-widget.sh"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let error = raw
       .check
@@ -972,14 +984,14 @@ mod tests {
   #[test]
   fn validates_a_dev_shell_env_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "dev-shell-env"
-            shell = "ci"
-            var = "RUST_TEMPLATE_SHELL"
-            value = "ci"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "dev-shell-env"
+      shell = "ci"
+      var = "RUST_TEMPLATE_SHELL"
+      value = "ci"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -995,12 +1007,12 @@ mod tests {
   #[test]
   fn validates_a_dev_shell_package_absent_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "dev-shell-package-absent"
-            package = "rust-template-review-stop"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "dev-shell-package-absent"
+      package = "rust-template-review-stop"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -1015,12 +1027,12 @@ mod tests {
   #[test]
   fn validates_a_justfile_recipe_absent_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "justfile-recipe-absent"
-            recipe = "dependabot-combine"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "justfile-recipe-absent"
+      recipe = "dependabot-combine"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -1034,13 +1046,13 @@ mod tests {
   #[test]
   fn validates_a_flake_output_present_suffix_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "flake-output-present"
-            output = "packages"
-            suffix = "-x86_64-windows"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "flake-output-present"
+      output = "packages"
+      suffix = "-x86_64-windows"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -1062,14 +1074,14 @@ mod tests {
   #[test]
   fn validates_a_flake_output_present_name_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "flake-output-present"
-            output = "checks"
-            system = "x86_64-linux"
-            attr = "windowsSmoke"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "flake-output-present"
+      output = "checks"
+      system = "x86_64-linux"
+      attr = "windowsSmoke"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -1092,12 +1104,12 @@ mod tests {
   fn flake_output_present_needs_exactly_one_selector() {
     // Neither suffix nor attr set: ambiguous, so validation must reject it.
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "flake-output-present"
-            output = "packages"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "flake-output-present"
+      output = "packages"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let result = raw.check.into_iter().next().unwrap().validate();
     assert!(result.is_err());
@@ -1107,13 +1119,13 @@ mod tests {
   fn dev_shell_env_shell_defaults_to_none() {
     // An omitted `shell` targets the flake's default devShell.
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "dev-shell-env"
-            var = "RUST_TEMPLATE_SHELL"
-            value = "default"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "dev-shell-env"
+      var = "RUST_TEMPLATE_SHELL"
+      value = "default"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -1125,13 +1137,13 @@ mod tests {
   #[test]
   fn empty_section_path_is_an_error() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "section-exists"
-            target = "llms.org"
-            section = []
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "section-exists"
+      target = "llms.org"
+      section = []
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let error = raw
       .check
@@ -1146,12 +1158,12 @@ mod tests {
   #[test]
   fn missing_required_param_is_an_error() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "section-exists"
-            target = "llms.org"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "section-exists"
+      target = "llms.org"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let error = raw
       .check
@@ -1166,13 +1178,13 @@ mod tests {
   #[test]
   fn carries_when_role() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "file-present"
-            path = "crates/cli/src/config.rs"
-            when_role = "cli"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "file-present"
+      path = "crates/cli/src/config.rs"
+      when_role = "cli"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert_eq!(check.when_role, Some(CrateRole::Cli));
@@ -1181,13 +1193,13 @@ mod tests {
   #[test]
   fn invalid_when_role_is_an_error() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "file-present"
-            path = "flake.nix"
-            when_role = "worker"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "file-present"
+      path = "flake.nix"
+      when_role = "worker"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let error = raw
       .check
@@ -1202,25 +1214,40 @@ mod tests {
   #[test]
   fn when_role_defaults_to_none() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "file-present"
-            path = "flake.nix"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "file-present"
+      path = "flake.nix"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert!(check.when_role.is_none());
   }
 
   #[test]
+  fn validates_an_elm_frontend_tracks_compiler_check() {
+    let toml = r#"
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "elm-frontend-tracks-compiler"
+      when_role = "server"
+    "#;
+    let raw: RawManifest = toml::from_str(toml).unwrap();
+    let check = raw.check.into_iter().next().unwrap().validate().unwrap();
+    assert!(matches!(check.kind, CheckKind::ElmFrontendTracksCompiler));
+    assert_eq!(check.when_role, Some(CrateRole::Server));
+  }
+
+  #[test]
   fn validates_a_provenance_schema_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "provenance-schema"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "provenance-schema"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert!(matches!(check.kind, CheckKind::ProvenanceSchema));
@@ -1229,15 +1256,15 @@ mod tests {
   #[test]
   fn carries_when_foundation_feature() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "json-path-equals"
-            target = "rust-template.json"
-            pointer = "apple-frameworks"
-            value = "true"
-            when_foundation_feature = "auth"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "json-path-equals"
+      target = "rust-template.json"
+      pointer = "apple-frameworks"
+      value = "true"
+      when_foundation_feature = "auth"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert_eq!(check.when_foundation_feature.as_deref(), Some("auth"));
@@ -1246,12 +1273,12 @@ mod tests {
   #[test]
   fn when_foundation_feature_defaults_to_none() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "file-present"
-            path = "flake.nix"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "file-present"
+      path = "flake.nix"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert!(check.when_foundation_feature.is_none());
@@ -1260,12 +1287,12 @@ mod tests {
   #[test]
   fn validates_a_nix_call_present_check() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "nix-call-present"
-            function = "mkDarwinService"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "nix-call-present"
+      function = "mkDarwinService"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     match check.kind {
@@ -1280,12 +1307,12 @@ mod tests {
   #[test]
   fn nix_call_present_rejects_a_dotted_function() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "nix-call-present"
-            function = "foundation.lib.mkDarwinService"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "nix-call-present"
+      function = "foundation.lib.mkDarwinService"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let result = raw.check.into_iter().next().unwrap().validate();
     assert!(matches!(result, Err(ComplianceError::ManifestInvalid { .. })));
@@ -1331,18 +1358,18 @@ mod tests {
   #[test]
   fn validates_the_module_evaluation_checks() {
     let toml = r#"
-            [[check]]
-            id = "d"
-            description = "d"
-            kind = "darwin-module-evaluates"
-            module = "darwinModules.server"
+      [[check]]
+      id = "d"
+      description = "d"
+      kind = "darwin-module-evaluates"
+      module = "darwinModules.server"
 
-            [[check]]
-            id = "n"
-            description = "n"
-            kind = "nixos-module-evaluates"
-            module = "nixosModules.server"
-        "#;
+      [[check]]
+      id = "n"
+      description = "n"
+      kind = "nixos-module-evaluates"
+      module = "nixosModules.server"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let kinds: Vec<_> = raw
       .check
@@ -1362,11 +1389,11 @@ mod tests {
   #[test]
   fn unknown_kind_is_an_error() {
     let toml = r#"
-            [[check]]
-            id = "x"
-            description = "d"
-            kind = "teleport"
-        "#;
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "teleport"
+    "#;
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let error = raw
       .check

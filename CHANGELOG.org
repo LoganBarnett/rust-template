@@ -3,14 +3,28 @@
 
 * Upcoming
 ** Added
+1. Compliance evaluates a server spawn's Elm frontend against the compiler its
+   pinned nixpkgs ships.  No action needed.
 ** Fixes
+1. The Elm frontend builds on nixpkgs 26.11 and its Elm 0.19.2 compiler.  Spawns
+   should sync compliance.
+2. The Windows wine smoke check passes on the wine 11 in nixpkgs 26.11.  Spawns
+   pick it up by bumping =foundation=.
 ** Breaking
+1. Spawns pin nixpkgs =nixos-26.11=, and =frontend/elm.json= declares Elm
+   =0.19.2= to match its compiler.  Sync compliance, then refresh the lock with
+   =nix flake update nixpkgs=.
+2. =foundation.lib.systemsSupported= splits into
+   =systemsSupportedForDevelopment= for Nix hosts and
+   =systemsSupportedForRelease= for release binaries.  nixpkgs 26.11 dropped
+   =x86_64-darwin= as a host, so it is now a release target only.  Bump
+   =foundation= alongside nixpkgs, then run a compliance sync.
 ** Maintenance
 ** Security
 * v0.150.0
 ** Added
-1. CI checks the flake for every supported system on every push.  See
-   Breaking for the =flake.nix= edit spawns need.
+1. CI checks the flake for every supported system on every push.  See Breaking
+   for the =flake.nix= edit spawns need.
 ** Fixes
 1. The opt-in MSVC release build no longer breaks when Microsoft updates the
    Visual Studio manifest.  The build targets Windows SDK 10.0.22621.  Spawns

@@ -135,8 +135,9 @@ target = "flake.nix"
 # and that string appears nowhere else in a spawn's flake.nix.
 contains = "rust-template"
 
-# The flake keys its per-system outputs by foundation.lib.systemsSupported
-# rather than nixpkgs.lib.systems.flakeExposed.  CI checks the flake for every
+# The flake keys its per-system outputs by
+# foundation.lib.systemsSupportedForDevelopment rather than
+# nixpkgs.lib.systems.flakeExposed.  CI checks the flake for every
 # system it exposes, and the wider list fails that check on hosts the
 # toolchains do not cover.  This evaluates the spawn's flake and compares
 # the systems its packages are keyed by with the list its locked foundation
@@ -144,22 +145,20 @@ contains = "rust-template"
 # mention of the name in a comment does not.
 [[check]]
 id = "flake-systems-from-foundation"
-description = "The flake's packages are keyed by exactly the systems foundation.lib.systemsSupported names, so the per-system flake checks in CI evaluate only hosts the toolchains cover."
+description = "The flake's packages are keyed by exactly the systems foundation.lib.systemsSupportedForDevelopment names, so the per-system flake checks in CI evaluate only hosts the toolchains cover."
 kind = "flake-systems-from-foundation"
 output = "packages"
 
-# The bare `25.11` ref is a frozen release tag: it never receives backports,
-# so a spawn pinning it can never pick up fixes such as importCargoLock
-# fetching crates from static.crates.io (crates.io 403s generic curl
-# User-Agents, which kills dev-shell entry).  The literal below moves with the
-# template's own pin on each release bump, which is the sync mechanism
+# The bare `26.11` ref is a frozen release tag that never receives backports,
+# so a spawn pinning it can never pick up fixes.  The literal below moves with
+# the template's own pin on each release bump.  That is the sync mechanism
 # working: bumping it here flags every spawn still on the old branch.
 [[check]]
 id = "flake-nixpkgs-maintained-branch"
 description = "The flake pins nixpkgs to the maintained release branch rather than a frozen release tag."
 kind = "file-contains"
 target = "flake.nix"
-contains = "github:NixOS/nixpkgs/nixos-25.11"
+contains = "github:NixOS/nixpkgs/nixos-26.11"
 
 # The macOS cross-compiled package output (`<crate>-aarch64-darwin`), built on
 # x86_64-linux via zig so no macOS runner is needed.  Evaluating it rather than
@@ -209,9 +208,9 @@ when_foundation_feature = "auth"
 
 # The always-on Windows cross build, the mirror of the darwin check above.
 # The darwin helper runs only on x86_64-linux.  The Windows helper runs on
-# every host in foundation.lib.systemsSupported.  It cross-compiles native
-# Windows PEs via llvm-mingw for the gnullvm targets.  Its
-# `<crate>-{x86_64,aarch64}-windows` outputs therefore resolve on whatever
+# every host in foundation.lib.systemsSupportedForDevelopment.  It
+# cross-compiles native Windows PEs via llvm-mingw for the gnullvm targets.
+# Its `<crate>-{x86_64,aarch64}-windows` outputs therefore resolve on whatever
 # supported system the checker runs on.  These evaluate the flake rather than
 # grepping it.  A passing check proves the packages actually resolve, not
 # merely that a call producing them appears in the text.  Resolving them also
@@ -1005,6 +1004,21 @@ kind = "toml-seq-contains"
 target = "Cargo.toml"
 pointer = "workspace.dependencies.rust-embed.features"
 value = "interpolate-folder-path"
+when_role = "server"
+
+# A server spawn's frontend build and its elm.json must name the Elm version
+# its nixpkgs ships.  The Elm compiler reads its package cache from
+# `$ELM_HOME/<version>/`, and `elm make` refuses an application whose elm.json
+# names another version.  A frontend build that lays the elm2nix registry out
+# under a literal version strands it on every compiler bump.  `elm make` then
+# reaches for package.elm-lang.org inside the sandbox.  nixpkgs 26.11 moved
+# the compiler to 0.19.2 and surfaced it.  The check evaluates the spawn's
+# flake and reads the expected version from the spawn's own nixpkgs, so no
+# literal here moves with the pin.
+[[check]]
+id = "elm-frontend-tracks-compiler"
+description = "The server package's Elm frontend and its elm.json both name the Elm version the spawn's pinned nixpkgs ships."
+kind = "elm-frontend-tracks-compiler"
 when_role = "server"
 
 # ======== rust-modules ========

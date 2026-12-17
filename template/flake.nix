@@ -2,21 +2,19 @@
   description = "Rust Template - Best-in-class Rust project setup";
   inputs = {
     # LLM: Do NOT change this URL unless explicitly directed.  The bare
-    # `25.11` ref is a frozen release tag that never receives backports;
-    # `nixos-25.11` is the maintained release branch.  The branch is required
-    # here because `importCargoLock`'s fix to fetch crates from
-    # static.crates.io (crates.io now 403s generic curl User-Agents) exists
-    # only as a backport.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+    # `26.11` ref is a frozen release tag that never receives backports.
+    # `nixos-26.11` is the maintained release branch.  The Elm compiler comes
+    # from this pin and `frontend/elm.json` names its version, so the two move
+    # together.
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     rust-overlay.url = "github:oxalica/rust-overlay";
     crane.url = "github:ipetkov/crane";
     changelog-roller.url = "github:LoganBarnett/changelog-roller";
     changelog-roller.inputs.nixpkgs.follows = "nixpkgs";
     foundation.url = "github:LoganBarnett/rust-template";
     foundation.inputs.nixpkgs.follows = "nixpkgs";
-    # Without this follows, foundation carries its own changelog-roller whose
-    # private nixpkgs is the frozen `25.11` tag, reintroducing the blocked
-    # crates.io fetches this flake's nixpkgs pin exists to avoid.  This wiring
+    # Without this follows, foundation carries its own changelog-roller.  That
+    # copy pins its own nixpkgs, so a second nixpkgs rides along.  This wiring
     # is deliberately not compliance-checked: the changelog-roller coupling is
     # managed by orchestrated foundation and changelog-roller bumps, so a
     # per-spawn structural check would only add brittleness.
@@ -36,7 +34,7 @@
     foundation,
     org-fmt,
   } @ inputs: let
-    forAllSystems = nixpkgs.lib.genAttrs foundation.lib.systemsSupported;
+    forAllSystems = nixpkgs.lib.genAttrs foundation.lib.systemsSupportedForDevelopment;
     perSystem = forAllSystems (system: let
       # Hoisted so the quarantined `pkgsUnfreeFor` instance below (used only
       # when this project links Apple frameworks) stays overlay-consistent with
@@ -115,7 +113,7 @@
       # cross-compiled via llvm-mingw for the gnullvm targets — no Microsoft
       # SDK, no Cygwin/MSYS2 runtime; a pure-Rust binary needs only the OS
       # Universal CRT (Windows 10+).  Unlike the darwin cross build this builds
-      # on every host in foundation.lib.systemsSupported.
+      # on every host in foundation.lib.systemsSupportedForDevelopment.
       windowsCrossPackages = foundation.lib.mkWindowsCrossPackages {
         inherit self pkgs system crates crane commonArgs;
       };
@@ -157,9 +155,10 @@
         (name: _: nixpkgs.lib.hasSuffix "-aarch64-darwin" name)
         darwinCrossPackages;
       # The x86_64 subset of the Windows cross outputs, smoke-tested under wine.
-      # These are non-empty on every host in foundation.lib.systemsSupported, so
-      # the wine check below is gated on `system == "x86_64-linux"` rather than
-      # on emptiness.  wine runs a win64 PE reliably only there.
+      # These are non-empty on every host in
+      # foundation.lib.systemsSupportedForDevelopment, so the wine check below
+      # is gated on `system == "x86_64-linux"` rather than on emptiness.  wine
+      # runs a win64 PE reliably only there.
       windowsX86Packages =
         nixpkgs.lib.filterAttrs
         (name: _: nixpkgs.lib.hasSuffix "-x86_64-windows" name)
