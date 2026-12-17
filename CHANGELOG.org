@@ -3,6 +3,12 @@
 
 * Upcoming
 ** Added
+** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.152.0
+** Added
 1. ~mkNixosService~ and ~mkDarwinService~ take a ~configFile~ option that sets
    the binary's ~<app>_config~ environment variable.  A module that set that
    variable by hand can set the option instead.  Spawns should sync compliance.
@@ -14,8 +20,6 @@
    than a hand-built ~ProgramArguments~.  A module that replaced
    ~ProgramArguments~ to pass settings should set the service environment or the
    ~configFile~ option.
-** Maintenance
-** Security
 * v0.151.0
 ** Added
 1. Compliance evaluates a server spawn's Elm frontend against the compiler its
