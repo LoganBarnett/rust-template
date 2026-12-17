@@ -3,6 +3,12 @@
 
 * Upcoming
 ** Added
+** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.151.0
+** Added
 1. Compliance evaluates a server spawn's Elm frontend against the compiler its
    pinned nixpkgs ships.  No action needed.
 ** Fixes
@@ -19,8 +25,6 @@
    =systemsSupportedForRelease= for release binaries.  nixpkgs 26.11 dropped
    =x86_64-darwin= as a host, so it is now a release target only.  Bump
    =foundation= alongside nixpkgs, then run a compliance sync.
-** Maintenance
-** Security
 * v0.150.0
 ** Added
 1. CI checks the flake for every supported system on every push.  See Breaking
