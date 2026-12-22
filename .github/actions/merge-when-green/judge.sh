@@ -45,18 +45,18 @@ gh api --method GET "repos/$REPO/actions/workflows/$CI_WORKFLOW/runs" \
   }]' > "$facts/runs.json"
 
 gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
-  --jq '.[] | {id, body, created_at, user: {login: .user.login}}' \
-  | jq --slurp '.' > "$facts/comments.json"
+  --jq '.[] | {id, body, created_at, user: {login: .user.login}}' |
+  jq --slurp '.' > "$facts/comments.json"
 
 # `-r` keeps backslashes literal and has no long form.
-jq --raw-output '[.[].user.login] | unique | .[]' "$facts/comments.json" \
-  | while read -r login; do
+jq --raw-output '[.[].user.login] | unique | .[]' "$facts/comments.json" |
+  while read -r login; do
     permission=$(gh api "repos/$REPO/collaborators/$login/permission" \
       --jq '.permission')
     jq --null-input --arg login "$login" --arg permission "$permission" \
       '{($login): $permission}'
-  done \
-  | jq --slurp 'add // {}' > "$facts/permissions.json"
+  done |
+  jq --slurp 'add // {}' > "$facts/permissions.json"
 
 # mergeStateStatus can lag a push.  The compare API reads the commit graph
 # directly.
@@ -79,9 +79,9 @@ jq --null-input \
     comments: $comments[0],
     permissions: $permissions[0],
     behind_by: $behind_by
-  }' \
-  | jq --from-file "$GITHUB_ACTION_PATH/verdict.jq" \
-  | tee "$facts/verdict.json"
+  }' |
+  jq --from-file "$GITHUB_ACTION_PATH/verdict.jq" |
+  tee "$facts/verdict.json"
 
 jq --raw-output 'to_entries[] | "\(.key)=\(.value)"' "$facts/verdict.json" \
   >> "$GITHUB_OUTPUT"

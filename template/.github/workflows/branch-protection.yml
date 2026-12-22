@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/branch-protection.json'
-      - '.github/workflows/branch-protection.yml'
+      - ".github/branch-protection.json"
+      - ".github/workflows/branch-protection.yml"
 
 permissions:
   contents: read

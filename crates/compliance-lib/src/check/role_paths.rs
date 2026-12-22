@@ -231,6 +231,18 @@ pub(super) fn resolve_kind(
         target: target.as_deref().map(resolve),
       }
     }
+    CheckKind::HtmlElementPresent { target, selector } => {
+      CheckKind::HtmlElementPresent {
+        target: resolve(target),
+        selector: selector.clone(),
+      }
+    }
+    CheckKind::HtmlElementAbsent { target, selector } => {
+      CheckKind::HtmlElementAbsent {
+        target: resolve(target),
+        selector: selector.clone(),
+      }
+    }
     // The remaining kinds carry no spawn file paths.  They discover files
     // themselves, evaluate the flake, or take other parameters.
     CheckKind::FoundationFeature { .. }

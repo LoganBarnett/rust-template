@@ -44,6 +44,11 @@ rnix = "0.11"
 # rnix's `AstNode` is a marker over rowan's trait and rnix does not re-export
 # rowan.
 rowan = "0.15"
+# Parses spawn HTML into a DOM for the html-element checks, so they assert on
+# elements and attributes rather than scraping text.  The default features add
+# the crate's own command-line binary and its dependencies, which nothing here
+# uses.
+scraper = { version = "0.29", default-features = false }
 # Enables method chaining and reduces superfluous local variables that only
 # exist to name intermediate results.  Prefer .tap() over temporary variables
 # when it improves readability.

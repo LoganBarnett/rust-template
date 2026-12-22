@@ -211,6 +211,11 @@ content is present rather than that the file is unchanged.  The =treefmt= checks
 are the model: each asserts one shipped formatter's wiring is present, so a
 spawn can add its own without tripping anything.
 
+A file with a parser gets a check that reads the parse, never a substring match.
+Check to see what we have available for checks, and favor building new checks
+which use something besides a "contains" or regular expression match whenever
+possible.
+
 Prose is checked a section at a time.  =template-paragraphs-in-order= names a
 section.  Every paragraph the template has there must appear whole and in the
 same order in the spawn's section.  The check reads those paragraphs from the
@@ -250,16 +255,8 @@ This additive freedom is distinct from the opt-out below.  Presence checks make
 for the other case — deliberately /violating/ a required rule — which must be
 declared with a reason so the deviation stays honest.
 
-Four kinds forbid rather than require.  =yaml-path-not-contains= names a
-superseded value at a pointer a spawn may otherwise set freely, so an absent
-pointer passes and an unrelated value passes.  =file-absent= names a path that
-must not exist, usually a file the template used to emit.
-=justfile-recipe-absent= names a retired recipe.  =dev-shell-package-absent=
-names a package the foundation flake no longer exposes.  A justfile that does
-not parse or a shell that does not evaluate /fails/ rather than passing
-vacuously.  Use them only to retire something the template used to emit, never
-to fence off values a spawn may choose.  A presence check on the wanted value
-already does that better.
+The ~*-not-contains~ and ~*-absent~ checks allow for checking for the absence of
+a value.
 
 ** A propagated change needs a check
 

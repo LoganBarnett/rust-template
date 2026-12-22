@@ -153,6 +153,7 @@
     mkNixosServiceEvalCheck = import ./nix/lib/mkNixosServiceEvalCheck.nix;
     mkWindowsMsvcCrossPackages = import ./nix/lib/mkWindowsMsvcCrossPackages.nix;
     xwinSdk = import ./nix/lib/xwin-sdk.nix;
+    formatters = import ./nix/lib/formatters.nix {inherit org-fmt;};
     devPackages = system: let
       pkgs = pkgsFor system;
       rust = pkgs.rust-bin.stable.latest.default.override {
@@ -173,15 +174,6 @@
       # compliance checker's justfile-recipe check shells out to
       # (`just --summary`) — declared here rather than borrowed from the system.
       pkgs.just
-      # Unified formatter and the per-language binaries it invokes.
-      # `new-project.sh` runs `treefmt` as its final spawn step, so this
-      # devShell needs to provide them when users invoke the script from
-      # here.  Mirrors the set in template/flake.nix's extraDevPackages.
-      pkgs.treefmt
-      pkgs.alejandra
-      pkgs.prettier
-      pkgs.elmPackages.elm-format
-      org-fmt.packages.${system}.default
       # Used by the reusable CI workflow's `changelog` job.  Pulled in here
       # so the job's `changelog-roller ...` invocation also runs locally.
       changelog-roller.packages.${system}.default
@@ -222,6 +214,7 @@
     in {
       default = pkgs.mkShell {
         buildInputs = devPackages system;
+        packages = formatters {inherit pkgs system;};
         # The emitted template runs this in its own shell, so run it here too:
         # nothing else installs the treefmt pre-commit hook in this repository,
         # and a clone without it commits unformatted code.
@@ -243,8 +236,6 @@
           # The dependency-bump engine's fetch test spawns curl, and the
           # reusable CI's `test` job runs `cargo test` inside this shell.
           (pkgsFor system).curl
-          # The format-staged tests drive the real treefmt.
-          (pkgsFor system).treefmt
         ];
       };
     });
@@ -489,7 +480,7 @@
       mkNixosServiceEvalCheck = import ./nix/lib/mkNixosServiceEvalCheck.nix;
       mkWindowsMsvcCrossPackages = import ./nix/lib/mkWindowsMsvcCrossPackages.nix;
       xwinSdk = import ./nix/lib/xwin-sdk.nix;
-      inherit cargoHuskyHookSnippet mkCiShell systemsSupportedForDevelopment systemsSupportedForRelease;
+      inherit cargoHuskyHookSnippet formatters mkCiShell systemsSupportedForDevelopment systemsSupportedForRelease;
     };
   };
 }

@@ -1,0 +1,5 @@
+# Taplo formats every TOML files.  Mirrors templates/taplo.toml.
+[formatting]
+column_width = 80
+array_auto_expand = true
+array_auto_collapse = true

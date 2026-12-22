@@ -19,10 +19,6 @@
     # managed by orchestrated foundation and changelog-roller bumps, so a
     # per-spawn structural check would only add brittleness.
     foundation.inputs.changelog-roller.follows = "changelog-roller";
-    org-fmt.url = "github:LoganBarnett/org-fmt";
-    org-fmt.inputs.nixpkgs.follows = "nixpkgs";
-    org-fmt.inputs.rust-overlay.follows = "rust-overlay";
-    org-fmt.inputs.crane.follows = "crane";
   };
 
   outputs = {
@@ -32,7 +28,6 @@
     crane,
     changelog-roller,
     foundation,
-    org-fmt,
   } @ inputs: let
     forAllSystems = nixpkgs.lib.genAttrs foundation.lib.systemsSupportedForDevelopment;
     perSystem = forAllSystems (system: let
@@ -230,22 +225,15 @@
             # JSON parsing for the shellHook's cargo-package listing and ad-hoc
             # scripting in the dev shell.
             pkgs.jq
-            # Elm toolchain for the frontend/ app: compiler, formatter, and the
-            # elm2nix bridge that pins Elm deps for reproducible builds.
+            # Elm toolchain for the frontend/ app: the compiler and the elm2nix
+            # bridge that pins Elm deps for reproducible builds.
             pkgs.elmPackages.elm
-            pkgs.elmPackages.elm-format
             pkgs.elm2nix
-            # Unified formatter and the per-language binaries it invokes.
-            pkgs.treefmt
-            pkgs.alejandra
-            pkgs.prettier
             # Command runner for the project's justfile recipes.
             pkgs.just
             # Rolls the CHANGELOG on release; used by the reusable CI workflow's
             # `changelog` job and runnable locally for the same flow.
             changelog-roller.packages.${system}.default
-            # Formats org-mode documents (treefmt delegates .org files to it).
-            org-fmt.packages.${system}.default
             # The daily dependency bumper the scheduled dependency-bump
             # workflow runs; provided by the rust-template (foundation)
             # flake rather than copied in, so it stays current with the
@@ -275,6 +263,7 @@
             # the check phase does not affect what the workflow runs.
             (pkgs.cargo-semver-checks.overrideAttrs (_: {doCheck = false;}))
           ];
+          packages = foundation.lib.formatters {inherit pkgs system;};
           shellHook = ''
             ${foundation.lib.cargoHuskyHookSnippet pkgs}
             echo "Rust Template development environment"
@@ -302,9 +291,8 @@
           # shell carries the same marker with the value "ci".
           RUST_TEMPLATE_SHELL = "default";
         };
-        # Minimal shell for the reusable CI workflow: the Rust toolchain
-        # plus the release CLIs the `nix develop .#ci` jobs invoke.  It
-        # omits the interactive dev shell's extras, so it is cheaper to realize.
+        # Shell for the reusable CI workflow.  It omits the rest of the
+        #  interactive dev shell, so it is cheaper to realize.
         ci = foundation.lib.mkCiShell {
           inherit pkgs system;
           toolchain = rust;

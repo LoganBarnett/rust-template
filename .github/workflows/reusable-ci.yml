@@ -1,20 +1,5 @@
 name: CI (reusable)
 
-# Every cargo-driven job runs inside `nix develop .#ci --command`, so the
-# toolchain and release binaries (rustfmt, clippy, changelog-roller,
-# cargo-semver-checks) come from the consumer's dedicated `ci` devShell
-# rather than being reinstalled per-job via `dtolnay/rust-toolchain` or
-# `cargo install`.  That collapses "works locally" and "works in CI" into
-# a single environment, which is the divergence that historically broke
-# spawned projects.  The `ci` shell is foundation's mkCiShell baseline —
-# the Rust toolchain plus the release CLIs these jobs invoke
-# (changelog-roller, cargo-semver-checks) — and omits the interactive
-# `default` shell's extras (the Elm toolchain, the treefmt formatter
-# stack, `just`), so it is cheaper to realize.  (The Elm frontend, when a
-# project ships one, is a package-build input under `nix build`, not
-# something any devShell provides.)  A spawn overrides its own `.#ci` in
-# its `flake.nix`.
-
 on:
   workflow_call:
     inputs:
@@ -61,7 +46,13 @@ jobs:
       - uses: LoganBarnett/rust-template/.github/actions/setup-nix@main
 
       - name: Check formatting
-        run: nix develop .#ci --command cargo fmt --all -- --check
+        run: nix develop .#ci --command treefmt --ci
+
+      # Running `treefmt --ci` still generates changes.  This is how we print
+      # them, even though we get the non-zero exit from `--ci`.
+      - name: Show the formatting diff
+        if: failure()
+        run: git --no-pager diff
 
   clippy:
     name: Clippy (warnings denied)

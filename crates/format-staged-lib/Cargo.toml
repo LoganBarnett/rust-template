@@ -24,7 +24,12 @@ tap = { workspace = true }
 # Reads the index, exports it through git's filters, writes the formatted
 # blobs, and rewrites the index, all in-process.  `worktree-mutation` supplies
 # the export and `attributes` the filter pipeline.
-gix = { workspace = true, features = ["attributes", "worktree-mutation", "parallel", "sha1"] }
+gix = { workspace = true, features = [
+  "attributes",
+  "worktree-mutation",
+  "parallel",
+  "sha1",
+] }
 # Holds the exported index that treefmt formats, and removes it when the run
 # ends however the run ends.
 tempfile = "3"

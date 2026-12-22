@@ -4,10 +4,10 @@
 
 # Detect whether the sed in PATH is GNU (supports -i without an extension
 # argument) or BSD (requires -i '').
-if sed --version 2>/dev/null | grep -q GNU; then
-    sed_inplace() { sed -i "$@"; }
+if sed --version 2> /dev/null | grep -q GNU; then
+  sed_inplace() { sed -i "$@"; }
 else
-    sed_inplace() { sed -i '' "$@"; }
+  sed_inplace() { sed -i '' "$@"; }
 fi
 
 # Point a spawn's foundation at the on-disk rust-template it was emitted from —
@@ -27,20 +27,20 @@ fi
 # are active; on a dirty working tree nix may omit the flake revision, which
 # leaves the pin checks skipped rather than failing.
 localize_foundation() {
-    local dir="$1"
-    if ! command -v nix &>/dev/null || ! command -v cargo &>/dev/null; then
-        return 0
-    fi
-    # Owner-agnostic ([^/]* for the owner) so a fork's emitted refs match too.
-    sed_inplace \
-        "s|git = \"https://github.com/[^/]*/rust-template.git\"|git = \"file://$SCRIPT_DIR\"|" \
-        "$dir/Cargo.toml"
-    sed_inplace \
-        "s|foundation.url = \"github:[^/]*/rust-template\"|foundation.url = \"git+file://$SCRIPT_DIR\"|" \
-        "$dir/flake.nix"
-    if ! ( cd "$dir" && cargo generate-lockfile \
-            && nix flake update foundation ); then
-        echo "  localize_foundation: relock failed for $dir" >&2
-        return 1
-    fi
+  local dir="$1"
+  if ! command -v nix &> /dev/null || ! command -v cargo &> /dev/null; then
+    return 0
+  fi
+  # Owner-agnostic ([^/]* for the owner) so a fork's emitted refs match too.
+  sed_inplace \
+    "s|git = \"https://github.com/[^/]*/rust-template.git\"|git = \"file://$SCRIPT_DIR\"|" \
+    "$dir/Cargo.toml"
+  sed_inplace \
+    "s|foundation.url = \"github:[^/]*/rust-template\"|foundation.url = \"git+file://$SCRIPT_DIR\"|" \
+    "$dir/flake.nix"
+  if ! (cd "$dir" && cargo generate-lockfile &&
+    nix flake update foundation); then
+    echo "  localize_foundation: relock failed for $dir" >&2
+    return 1
+  fi
 }

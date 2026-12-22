@@ -18,7 +18,9 @@ thiserror = { workspace = true }
 tap = { workspace = true }
 
 [dev-dependencies]
-cargo-husky = { version = "1", default-features = false, features = ["user-hooks"] }
+cargo-husky = { version = "1", default-features = false, features = [
+  "user-hooks",
+] }
 
 [lints]
 workspace = true

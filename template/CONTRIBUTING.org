@@ -5,8 +5,8 @@
 
 ** Formatting
 
-Run ~cargo fmt~ before committing.  The pre-commit hook enforces this
-automatically.
+Formatting is handled via pre-commit hook, but you can run ~treefmt~ manually
+from within the Nix dev shell if you wish to do so manually.
 
 ** Linting
 

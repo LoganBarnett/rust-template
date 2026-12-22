@@ -3,8 +3,25 @@
 
 * Upcoming
 ** Added
+1. Prettier formats ~*.html~ files and the CSS inside their ~<style>~ blocks.
+   Spawns should run a compliance sync.
+2. Server spawns keep their stylesheet in ~frontend/public/style.css~ and link
+   it from ~index.html~ with no ~<style>~ block.  Compliance asserts both.  A
+   spawn that inlined its CSS moves it back during sync.
+3. treefmt also formats shell scripts with shfmt at a two-space indent, TOML
+   with taplo at 80 columns, and the workflow YAML with prettier.  Spawns should
+   run a compliance sync and expect a one-time reformat.
+4. The dev shell and the ~ci~ shell take their formatters from one list,
+   ~foundation.lib.formatters~, so the two cannot drift.  Spawns should run a
+   compliance sync and drop the ~org-fmt~ input from ~flake.nix~.
 ** Fixes
+1. ~crate-add.sh~ merges a workspace dependency whose features array spans
+   several lines as one entry.  No action needed.
 ** Breaking
+1. CI rejects a pull request that any formatter in ~treefmt.toml~ would change.
+   A spawn's Formatting job and its daily dependency bump fail with a missing
+   ~treefmt~ until a compliance sync bumps its foundation pin.  Files a spawn
+   does not format go under ~excludes~ in ~treefmt.toml~.
 ** Maintenance
 ** Security
 * v0.152.0

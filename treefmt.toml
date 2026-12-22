@@ -22,7 +22,7 @@ includes = ["*.elm"]
 [formatter.prettier]
 command = "prettier"
 options = ["--write"]
-includes = ["*.css", "*.json"]
+includes = ["*.css", "*.json", "*.html", "*.yml", "*.yaml"]
 # elm.json is managed by the elm toolchain, which rewrites it in its own
 # style on `elm install` / `elm make`; formatting it here only starts a
 # churn battle, so leave it to elm.
@@ -32,3 +32,28 @@ excludes = ["**/elm.json"]
 command = "org-fmt"
 options = ["--in-place"]
 includes = ["*.org"]
+
+[formatter.shfmt]
+command = "shfmt"
+options = [
+  "--write",
+  "--indent",
+  "2",
+  # --case-indent indents case arms.
+  "--case-indent",
+  # --space-redirects keeps the space in `> "$file"`.
+  "--space-redirects",
+]
+includes = [
+  "*.sh",
+  # These files don't necessarily have extensions, such as `pre-commit`.
+  ".cargo-husky/hooks/*",
+  # Also get the template's hooks.
+  "**/.cargo-husky/hooks/*",
+]
+
+[formatter.taplo]
+command = "taplo"
+# The column width and array style live in taplo.toml beside this file.
+options = ["format"]
+includes = ["*.toml"]

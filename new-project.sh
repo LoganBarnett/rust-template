@@ -14,7 +14,7 @@ OUTPUT=""
 PUBLIC=false
 
 usage() {
-    cat <<EOF
+  cat << EOF
 Usage: $(basename "$0") --name <project-name> --output <path> [options]
 
   --name         Project name, used for directory and package names.
@@ -31,47 +31,71 @@ Examples:
   $(basename "$0") --name my-svc --output ~/dev/my-svc --crates server --description "HTTP microservice"
   $(basename "$0") --name my-lib --output ~/dev/my-lib --public
 EOF
-    exit 1
+  exit 1
 }
 
 while [[ $# -gt 0 ]]; do
-    case "$1" in
-        --name)        PROJECT_NAME="$2"; shift 2 ;;
-        --output)      OUTPUT="$2";       shift 2 ;;
-        --description) DESCRIPTION="$2"; shift 2 ;;
-        --crates)      CRATES="$2";       shift 2 ;;
-        --public)      PUBLIC=true;       shift ;;
-        -h|--help)     usage ;;
-        *) echo "Unknown option: $1" >&2; usage ;;
-    esac
+  case "$1" in
+    --name)
+      PROJECT_NAME="$2"
+      shift 2
+      ;;
+    --output)
+      OUTPUT="$2"
+      shift 2
+      ;;
+    --description)
+      DESCRIPTION="$2"
+      shift 2
+      ;;
+    --crates)
+      CRATES="$2"
+      shift 2
+      ;;
+    --public)
+      PUBLIC=true
+      shift
+      ;;
+    -h | --help) usage ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage
+      ;;
+  esac
 done
 
-[[ -z "$PROJECT_NAME" ]] && { echo "Error: --name is required." >&2; usage; }
-[[ -z "$OUTPUT" ]]       && { echo "Error: --output is required." >&2; usage; }
+[[ -z "$PROJECT_NAME" ]] && {
+  echo "Error: --name is required." >&2
+  usage
+}
+[[ -z "$OUTPUT" ]] && {
+  echo "Error: --output is required." >&2
+  usage
+}
 
 if [[ -e "$OUTPUT" ]]; then
-    if [[ ! -d "$OUTPUT" ]]; then
-        echo "Error: output path exists and is not a directory: $OUTPUT" >&2
-        exit 1
+  if [[ ! -d "$OUTPUT" ]]; then
+    echo "Error: output path exists and is not a directory: $OUTPUT" >&2
+    exit 1
+  fi
+  # Allow a pre-populated directory as long as no template file would
+  # overwrite an existing file.  This supports workflows where a project
+  # directory is seeded with artifacts (e.g. overview.org) before the
+  # template is applied.
+  conflicts=()
+  while IFS= read -r -d '' template_file; do
+    relative="${template_file#"$TEMPLATE_DIR"/}"
+    if [[ -e "$OUTPUT/$relative" ]]; then
+      conflicts+=("$relative")
     fi
-    # Allow a pre-populated directory as long as no template file would
-    # overwrite an existing file.  This supports workflows where a project
-    # directory is seeded with artifacts (e.g. overview.org) before the
-    # template is applied.
-    conflicts=()
-    while IFS= read -r -d '' template_file; do
-        relative="${template_file#"$TEMPLATE_DIR"/}"
-        if [[ -e "$OUTPUT/$relative" ]]; then
-            conflicts+=("$relative")
-        fi
-    done < <(find "$TEMPLATE_DIR" -type f -print0)
-    if [[ ${#conflicts[@]} -gt 0 ]]; then
-        echo "Error: template files conflict with existing files in $OUTPUT:" >&2
-        for f in "${conflicts[@]}"; do
-            echo "  $f" >&2
-        done
-        exit 1
-    fi
+  done < <(find "$TEMPLATE_DIR" -type f -print0)
+  if [[ ${#conflicts[@]} -gt 0 ]]; then
+    echo "Error: template files conflict with existing files in $OUTPUT:" >&2
+    for f in "${conflicts[@]}"; do
+      echo "  $f" >&2
+    done
+    exit 1
+  fi
 fi
 
 echo "Creating $PROJECT_NAME in $OUTPUT ..."
@@ -92,21 +116,21 @@ rm -rf "$OUTPUT/target"
 PROJECT_NAME_UNDERSCORE="${PROJECT_NAME//-/_}"
 
 # Hyphen pass: rust-template → project name.
-grep -rl 'rust-template' "$OUTPUT" 2>/dev/null | while IFS= read -r f; do
-    sed_inplace "s/rust-template/$PROJECT_NAME/g" "$f"
+grep -rl 'rust-template' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+  sed_inplace "s/rust-template/$PROJECT_NAME/g" "$f"
 done || true
 
 # Underscore pass: rust_template → project name underscore form.
-grep -rl 'rust_template' "$OUTPUT" 2>/dev/null | while IFS= read -r f; do
-    sed_inplace "s/rust_template/$PROJECT_NAME_UNDERSCORE/g" "$f"
+grep -rl 'rust_template' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+  sed_inplace "s/rust_template/$PROJECT_NAME_UNDERSCORE/g" "$f"
 done || true
 
 # Restore foundation crate references mangled by the global substitution.
-grep -rl "${PROJECT_NAME}-foundation" "$OUTPUT" 2>/dev/null | while IFS= read -r f; do
-    sed_inplace "s/${PROJECT_NAME}-foundation/rust-template-foundation/g" "$f"
+grep -rl "${PROJECT_NAME}-foundation" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+  sed_inplace "s/${PROJECT_NAME}-foundation/rust-template-foundation/g" "$f"
 done || true
-grep -rl "${PROJECT_NAME_UNDERSCORE}_foundation" "$OUTPUT" 2>/dev/null | while IFS= read -r f; do
-    sed_inplace "s/${PROJECT_NAME_UNDERSCORE}_foundation/rust_template_foundation/g" "$f"
+grep -rl "${PROJECT_NAME_UNDERSCORE}_foundation" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+  sed_inplace "s/${PROJECT_NAME_UNDERSCORE}_foundation/rust_template_foundation/g" "$f"
 done || true
 
 # Restore rust-template.json manifest references mangled by the global
@@ -116,40 +140,40 @@ done || true
 # windows-msvc flag), so any <project>.json the substitution produced from it is
 # put back.  The template has no legitimate <project>.json of its own, so this
 # is unambiguous.
-grep -rl "${PROJECT_NAME}\.json" "$OUTPUT" 2>/dev/null | while IFS= read -r f; do
-    sed_inplace "s/${PROJECT_NAME}\.json/rust-template.json/g" "$f"
+grep -rl "${PROJECT_NAME}\.json" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+  sed_inplace "s/${PROJECT_NAME}\.json/rust-template.json/g" "$f"
 done || true
 
 # Substitute the placeholder description if one was provided.
 if [[ -n "$DESCRIPTION" ]]; then
-    grep -rl 'Rust Template - Best-in-class Rust project setup' "$OUTPUT" 2>/dev/null | while IFS= read -r f; do
-        sed_inplace "s/Rust Template - Best-in-class Rust project setup/$DESCRIPTION/g" "$f"
-    done || true
+  grep -rl 'Rust Template - Best-in-class Rust project setup' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+    sed_inplace "s/Rust Template - Best-in-class Rust project setup/$DESCRIPTION/g" "$f"
+  done || true
 fi
 
 # Restore all LoganBarnett/rust-template references mangled by the global
 # substitution.  This covers reusable workflow callers (trailing /), the
 # foundation crate's git URL (trailing .git), and the foundation flake
 # input URL (bare, ending with a quote).
-grep -rl "LoganBarnett/${PROJECT_NAME}" "$OUTPUT" 2>/dev/null \
-  | while IFS= read -r f; do
+grep -rl "LoganBarnett/${PROJECT_NAME}" "$OUTPUT" 2> /dev/null |
+  while IFS= read -r f; do
     sed_inplace "s|LoganBarnett/${PROJECT_NAME}/|LoganBarnett/rust-template/|g" "$f"
     sed_inplace "s|LoganBarnett/${PROJECT_NAME}\\.git|LoganBarnett/rust-template.git|g" "$f"
     sed_inplace "s|LoganBarnett/${PROJECT_NAME}\"|LoganBarnett/rust-template\"|g" "$f"
-done || true
+  done || true
 
 # Write template provenance before adding crates so each crate-add invocation
 # can enrich it with that crate's workspace-inventory entry.  The hashes let
 # subsequent compliance work scope diffs precisely (see docs/compliance.org
 # § "Compliance process").
-TEMPLATE_HASH="$(git -C "$SCRIPT_DIR" rev-parse HEAD 2>/dev/null || echo "unknown")"
+TEMPLATE_HASH="$(git -C "$SCRIPT_DIR" rev-parse HEAD 2> /dev/null || echo "unknown")"
 # `apple-frameworks` is the opt-in that wires the Apple SDK into the darwin
 # cross-build (via foundation.lib.pkgsUnfreeFor in the emitted flake).  It is
 # seeded false here and flipped true by crate-add.sh when a server crate is
 # added — whose foundation `auth` feature links the macOS Security /
 # SystemConfiguration / CoreFoundation frameworks — so the flag tracks framework
 # linking whether the server is in the initial crate set or added later.
-cat > "$OUTPUT/rust-template.json" <<EOF
+cat > "$OUTPUT/rust-template.json" << EOF
 {
   "template_sync_hashes": ["$TEMPLATE_HASH"],
   "windows-msvc": false,
@@ -159,16 +183,16 @@ EOF
 
 # Step 3: Add crates via crate-add.sh.  lib is always included.
 "$SCRIPT_DIR/crate-add.sh" \
-    --type lib \
-    --project-dir "$OUTPUT" \
-    --project-name "$PROJECT_NAME"
+  --type lib \
+  --project-dir "$OUTPUT" \
+  --project-name "$PROJECT_NAME"
 
 IFS=',' read -ra REQUESTED <<< "$CRATES"
 for crate in "${REQUESTED[@]}"; do
-    "$SCRIPT_DIR/crate-add.sh" \
-        --type "$crate" \
-        --project-dir "$OUTPUT" \
-        --project-name "$PROJECT_NAME"
+  "$SCRIPT_DIR/crate-add.sh" \
+    --type "$crate" \
+    --project-dir "$OUTPUT" \
+    --project-name "$PROJECT_NAME"
 done
 
 # Step 4: Post-processing.  The publish workflow ships in every spawn; whether
@@ -178,7 +202,7 @@ done
 # list, and the workflow's guard skips the crates.io step while still bumping
 # the version, rolling the changelog, and tagging on merge.
 if [[ "$PUBLIC" == true ]]; then
-    sed_inplace 's/^publish = \[\]$/publish = ["crates-io"]/' "$OUTPUT/crates/lib/Cargo.toml"
+  sed_inplace 's/^publish = \[\]$/publish = ["crates-io"]/' "$OUTPUT/crates/lib/Cargo.toml"
 fi
 
 # ---------------------------------------------------------------------------
@@ -186,14 +210,14 @@ fi
 # ---------------------------------------------------------------------------
 CONFIG="$SCRIPT_DIR/config.json"
 if [[ ! -f "$CONFIG" ]]; then
-    cp "$SCRIPT_DIR/config.template.json" "$CONFIG"
+  cp "$SCRIPT_DIR/config.template.json" "$CONFIG"
 fi
 
 RESOLVED_OUTPUT="$(cd "$OUTPUT" && pwd)"
 
 jq --arg repo "$PROJECT_NAME" \
-   --arg dir  "$RESOLVED_OUTPUT" \
-   '.templateSpawns[$repo] = {
+  --arg dir "$RESOLVED_OUTPUT" \
+  '.templateSpawns[$repo] = {
        dir: $dir,
        archived: false
    }' "$CONFIG" > "$CONFIG.tmp"
@@ -209,8 +233,8 @@ mv "$CONFIG.tmp" "$CONFIG"
 # restored, so their relative ordering depends on the project's first
 # letter) and similar non-canonical residue that no amount of careful
 # template authoring can avoid.  Running treefmt here means spawned
-# projects come out formatter-clean, and `treefmt --fail-on-change` in
-# their CI does not trip on day-zero artifacts.
+# projects come out formatter-clean, and `treefmt --ci` in their CI does
+# not trip on day-zero artifacts.
 #
 # `treefmt` and the per-language formatter binaries are expected on
 # PATH -- via the rust-template devShell, a system install, or however
@@ -220,7 +244,7 @@ mv "$CONFIG.tmp" "$CONFIG"
 # ---------------------------------------------------------------------------
 echo "Formatting emitted files ..."
 if ! (cd "$OUTPUT" && treefmt) > /dev/null 2>&1; then
-    echo "Warning: treefmt failed; emitted files may be unformatted." >&2
+  echo "Warning: treefmt failed; emitted files may be unformatted." >&2
 fi
 
 echo "Done.  Next steps:"

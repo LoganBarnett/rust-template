@@ -1006,6 +1006,31 @@ pointer = "workspace.dependencies.rust-embed.features"
 value = "interpolate-folder-path"
 when_role = "server"
 
+# The stylesheet is a file of its own linked from index.html.  Prettier
+# formats it and the CSS conventions in CONTRIBUTING.org apply in one place.
+[[check]]
+id = "frontend-stylesheet-present"
+description = "The frontend keeps its stylesheet in frontend/public/style.css."
+kind = "file-present"
+path = "frontend/public/style.css"
+when_role = "server"
+
+[[check]]
+id = "frontend-index-links-stylesheet"
+description = "frontend/public/index.html links /style.css as a stylesheet."
+kind = "html-element-present"
+target = "frontend/public/index.html"
+selector = 'link[rel="stylesheet"][href="/style.css"]'
+when_role = "server"
+
+[[check]]
+id = "frontend-index-no-style-block"
+description = "frontend/public/index.html carries no <style> block.  Presentation lives in the stylesheet."
+kind = "html-element-absent"
+target = "frontend/public/index.html"
+selector = "style"
+when_role = "server"
+
 # A server spawn's frontend build and its elm.json must name the Elm version
 # its nixpkgs ships.  The Elm compiler reads its package cache from
 # `$ELM_HOME/<version>/`, and `elm make` refuses an application whose elm.json
@@ -1210,6 +1235,14 @@ pointer = "formatter.prettier.includes"
 value = "*.json"
 
 [[check]]
+id = "treefmt-prettier-includes-html"
+description = "The prettier formatter includes *.html files, so index.html is formatted."
+kind = "toml-seq-contains"
+target = "treefmt.toml"
+pointer = "formatter.prettier.includes"
+value = "*.html"
+
+[[check]]
 id = "treefmt-prettier-excludes-elm-json"
 description = "The prettier formatter excludes elm.json, which the elm toolchain manages in its own style."
 kind = "toml-seq-contains"
@@ -1232,6 +1265,52 @@ kind = "toml-seq-contains"
 target = "treefmt.toml"
 pointer = "formatter.org-fmt.includes"
 value = "*.org"
+
+[[check]]
+id = "treefmt-prettier-includes-yml"
+description = "The prettier formatter includes *.yml files, keeping the GitHub workflows formatted."
+kind = "toml-seq-contains"
+target = "treefmt.toml"
+pointer = "formatter.prettier.includes"
+value = "*.yml"
+
+[[check]]
+id = "treefmt-shfmt-command"
+description = "treefmt routes shell scripts through shfmt."
+kind = "toml-path-equals"
+target = "treefmt.toml"
+pointer = "formatter.shfmt.command"
+value = "shfmt"
+
+[[check]]
+id = "treefmt-shfmt-includes-sh"
+description = "The shfmt formatter includes *.sh files."
+kind = "toml-seq-contains"
+target = "treefmt.toml"
+pointer = "formatter.shfmt.includes"
+value = "*.sh"
+
+[[check]]
+id = "treefmt-taplo-command"
+description = "treefmt routes TOML files through taplo."
+kind = "toml-path-equals"
+target = "treefmt.toml"
+pointer = "formatter.taplo.command"
+value = "taplo"
+
+[[check]]
+id = "treefmt-taplo-includes-toml"
+description = "The taplo formatter includes *.toml files."
+kind = "toml-seq-contains"
+target = "treefmt.toml"
+pointer = "formatter.taplo.includes"
+value = "*.toml"
+
+[[check]]
+id = "taplo-config-present"
+description = "The taplo settings file is present, so TOML formats to the template's column width and array style."
+kind = "file-present"
+path = "taplo.toml"
 
 # ---------------------------------------------------------------------------
 # CLI crate: workspace metadata inheritance.
@@ -1455,7 +1534,11 @@ id = "llms-no-unwrap-paragraphs"
 description = "The unwrap section carries the template's paragraphs on the ban, its test exemption, the compile-time proofs, and the trap fixes."
 kind = "template-paragraphs-in-order"
 target = "llms.org"
-section = ["General code guidelines", "Rust", "No ~unwrap~ or ~expect~ in non-test code"]
+section = [
+  "General code guidelines",
+  "Rust",
+  "No ~unwrap~ or ~expect~ in non-test code",
+]
 
 [[check]]
 id = "llms-code-biases-section"
@@ -1493,6 +1576,13 @@ description = "CONTRIBUTING.org documents code style."
 kind = "section-exists"
 target = "CONTRIBUTING.org"
 section = ["Code style"]
+
+[[check]]
+id = "contributing-formatting-paragraphs"
+description = "CONTRIBUTING.org's formatting section carries the template's paragraphs, which name treefmt as the formatter."
+kind = "template-paragraphs-in-order"
+target = "CONTRIBUTING.org"
+section = ["Code style", "Formatting"]
 
 [[check]]
 id = "contributing-control-flow-section"
@@ -1692,6 +1782,58 @@ shell = "ci"
 var = "RUST_TEMPLATE_SHELL"
 value = "ci"
 
+# The reusable CI workflow's format job runs `treefmt --ci` in the `ci` shell.
+# treefmt fails when any formatter in treefmt.toml is missing from PATH, so
+# every one of them is asserted by name.  rustfmt rides in the toolchain.
+[[check]]
+id = "ci-shell-provides-treefmt"
+description = "The `ci` devShell carries treefmt, which the reusable CI workflow's format job runs as `treefmt --ci`."
+kind = "dev-shell-package"
+shell = "ci"
+package = "treefmt"
+
+[[check]]
+id = "ci-shell-provides-alejandra"
+description = "The `ci` devShell carries alejandra, the Nix formatter treefmt --ci runs."
+kind = "dev-shell-package"
+shell = "ci"
+package = "alejandra"
+
+[[check]]
+id = "ci-shell-provides-prettier"
+description = "The `ci` devShell carries prettier, the CSS, HTML, JSON, and YAML formatter treefmt --ci runs."
+kind = "dev-shell-package"
+shell = "ci"
+package = "prettier"
+
+[[check]]
+id = "ci-shell-provides-elm-format"
+description = "The `ci` devShell carries elm-format, the Elm formatter treefmt --ci runs."
+kind = "dev-shell-package"
+shell = "ci"
+package = "elm-format"
+
+[[check]]
+id = "ci-shell-provides-org-fmt"
+description = "The `ci` devShell carries org-fmt, the org-mode formatter treefmt --ci runs."
+kind = "dev-shell-package"
+shell = "ci"
+package = "org-fmt"
+
+[[check]]
+id = "ci-shell-provides-shfmt"
+description = "The `ci` devShell carries shfmt, the shell formatter treefmt --ci runs."
+kind = "dev-shell-package"
+shell = "ci"
+package = "shfmt"
+
+[[check]]
+id = "ci-shell-provides-taplo"
+description = "The `ci` devShell carries taplo, the TOML formatter treefmt --ci runs."
+kind = "dev-shell-package"
+shell = "ci"
+package = "taplo"
+
 # The default devShell must provide the load-bearing tools spawns and CI drive
 # by name.  Evaluating the resolved shell's inputs rather than matching text
 # means only a tool actually pulled into the shell satisfies the check; a spawn
@@ -1714,6 +1856,61 @@ id = "dev-shell-provides-cargo-semver-checks"
 description = "The default devShell provides cargo-semver-checks, which the abi check invokes to detect public-API breaks."
 kind = "dev-shell-package"
 package = "cargo-semver-checks"
+
+# The pre-commit hook takes its formatters from the default devShell, so every
+# one treefmt.toml names is asserted by name here too.  rustfmt rides in the
+# toolchain.
+[[check]]
+id = "dev-shell-provides-treefmt"
+description = "The default devShell provides treefmt, so a contributor can format the tree by hand."
+kind = "dev-shell-package"
+package = "treefmt"
+
+[[check]]
+id = "dev-shell-provides-alejandra"
+description = "The default devShell provides alejandra, which the pre-commit hook's treefmt run needs for Nix files."
+kind = "dev-shell-package"
+package = "alejandra"
+
+[[check]]
+id = "dev-shell-provides-prettier"
+description = "The default devShell provides prettier, which the pre-commit hook's treefmt run needs for CSS, HTML, JSON, and YAML files."
+kind = "dev-shell-package"
+package = "prettier"
+
+[[check]]
+id = "dev-shell-provides-elm-format"
+description = "The default devShell provides elm-format, which the pre-commit hook's treefmt run needs for Elm files."
+kind = "dev-shell-package"
+package = "elm-format"
+
+[[check]]
+id = "dev-shell-provides-org-fmt"
+description = "The default devShell provides org-fmt, which the pre-commit hook's treefmt run needs for org-mode files."
+kind = "dev-shell-package"
+package = "org-fmt"
+
+[[check]]
+id = "dev-shell-provides-shfmt"
+description = "The default devShell provides shfmt, which the pre-commit hook's treefmt run needs for shell scripts."
+kind = "dev-shell-package"
+package = "shfmt"
+
+[[check]]
+id = "dev-shell-provides-taplo"
+description = "The default devShell provides taplo, which the pre-commit hook's treefmt run needs for TOML files."
+kind = "dev-shell-package"
+package = "taplo"
+
+# The formatter list lives in the foundation flake.  The `ci` shell already
+# takes it through mkCiShell.  A default devShell that takes it too cannot
+# drift from the `ci` shell.
+[[check]]
+id = "dev-shell-formatters-from-foundation"
+description = "flake.nix calls the foundation's formatters, so the default devShell carries the same formatter set as the `ci` shell and a formatter the template adds reaches the spawn on its next foundation bump."
+kind = "nix-call-present"
+target = "flake.nix"
+function = "formatters"
 
 # ── Code-review gate (.claude) ───────────────────────────────────────
 # We emit some Claude settings to help ensure our LLM and contributing

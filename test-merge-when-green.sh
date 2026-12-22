@@ -53,9 +53,9 @@ fail=0
 expect() {
   local name=$1 verdict=$2 notify=$3 edit=$4
   local got
-  got=$(jq "$edit" <<<"$BASELINE" \
-    | jq --from-file "$VERDICT" \
-    | jq --raw-output '"\(.verdict) \(.notify)"') || got="<jq failed>"
+  got=$(jq "$edit" <<< "$BASELINE" |
+    jq --from-file "$VERDICT" |
+    jq --raw-output '"\(.verdict) \(.notify)"') || got="<jq failed>"
   if [ "$got" = "$verdict $notify" ]; then
     echo "ok: $name"
   else

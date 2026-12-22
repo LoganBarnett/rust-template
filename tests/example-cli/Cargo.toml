@@ -16,7 +16,9 @@ name = "example-cli"
 path = "src/main.rs"
 
 [dependencies]
-rust-template-foundation = { path = "../../crates/foundation", features = ["cli"] }
+rust-template-foundation = { path = "../../crates/foundation", features = [
+  "cli",
+] }
 clap = { version = "4.5", features = ["derive", "env"] }
 tracing = "0.1"
 thiserror = "2.0"
