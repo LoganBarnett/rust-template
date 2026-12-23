@@ -3,6 +3,12 @@
 
 * Upcoming
 ** Added
+** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.153.0
+** Added
 1. Prettier formats ~*.html~ files and the CSS inside their ~<style>~ blocks.
    Spawns should run a compliance sync.
 2. Server spawns keep their stylesheet in ~frontend/public/style.css~ and link
@@ -22,8 +28,6 @@
    A spawn's Formatting job and its daily dependency bump fail with a missing
    ~treefmt~ until a compliance sync bumps its foundation pin.  Files a spawn
    does not format go under ~excludes~ in ~treefmt.toml~.
-** Maintenance
-** Security
 * v0.152.0
 ** Added
 1. ~mkNixosService~ and ~mkDarwinService~ take a ~configFile~ option that sets
