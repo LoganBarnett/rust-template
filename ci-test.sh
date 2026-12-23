@@ -27,31 +27,31 @@ CONFIG="$SCRIPT_DIR/config.json"
 # adds to config.json, then remove the temp tree.  Both best-effort so a
 # cleanup failure can't mask a real test failure.
 cleanup() {
-    set +e
-    if [[ -f "$CONFIG" ]] && command -v jq >/dev/null 2>&1; then
-        jq --arg name "$SPAWN_NAME" \
-           'del(.templateSpawns[$name])' \
-           "$CONFIG" > "$CONFIG.tmp" && mv "$CONFIG.tmp" "$CONFIG"
-    fi
-    rm --recursive --force "$TMPBASE"
+  set +e
+  if [[ -f "$CONFIG" ]] && command -v jq > /dev/null 2>&1; then
+    jq --arg name "$SPAWN_NAME" \
+      'del(.templateSpawns[$name])' \
+      "$CONFIG" > "$CONFIG.tmp" && mv "$CONFIG.tmp" "$CONFIG"
+  fi
+  rm --recursive --force "$TMPBASE"
 }
 trap cleanup EXIT
 
 # nix is required: the gates run inside `nix develop` for a toolchain that
 # matches the spawn's.  Skip cleanly where it is absent (the same posture the
 # other emission tests take) so a developer without nix is not blocked.
-if ! command -v nix >/dev/null 2>&1; then
-    echo "  (skipping CI gate — nix not on PATH)"
-    exit 0
+if ! command -v nix > /dev/null 2>&1; then
+  echo "  (skipping CI gate — nix not on PATH)"
+  exit 0
 fi
 
 echo "Spawning test project (cli + server) at $SPAWN ..."
 "$SCRIPT_DIR/new-project.sh" \
-    --name "$SPAWN_NAME" \
-    --output "$SPAWN" \
-    --crates cli,server \
-    --description "CI coverage test scratch" \
-    > /dev/null
+  --name "$SPAWN_NAME" \
+  --output "$SPAWN" \
+  --crates cli,server \
+  --description "CI coverage test scratch" \
+  > /dev/null
 
 # The spawn must build against foundation changes that are not yet committed.
 # Don't use git source, because that requires any changes to be committed.  We
@@ -59,39 +59,40 @@ echo "Spawning test project (cli + server) at $SPAWN ..."
 # our version).
 echo "Pointing foundation at the on-disk rust-template ..."
 sed --in-place \
-    "s|git = \"https://github.com/LoganBarnett/rust-template.git\"|path = \"$SCRIPT_DIR/crates/foundation\"|" \
-    "$SPAWN/Cargo.toml"
-( cd "$SPAWN" && nix develop "$SCRIPT_DIR" --command cargo generate-lockfile )
+  "s|git = \"https://github.com/LoganBarnett/rust-template.git\"|path = \"$SCRIPT_DIR/crates/foundation\"|" \
+  "$SPAWN/Cargo.toml"
+(cd "$SPAWN" && nix develop "$SCRIPT_DIR" --command cargo generate-lockfile)
 
 # Run the build-gating CI jobs from reusable-ci.yml against the spawn.  The
 # changelog and ABI jobs are skipped: they gate on a published baseline and a
 # changelog diff that a day-zero spawn has neither of.  Formatting is covered by
 # test-formatters.sh.
 run_gate() {
-    local label="$1"; shift
-    echo "── $label ──"
-    if ( cd "$SPAWN" && nix develop "$SCRIPT_DIR" --command "$@" ); then
-        echo "  PASS $label"
-        return 0
-    fi
-    echo "  FAIL $label"
-    return 1
+  local label="$1"
+  shift
+  echo "── $label ──"
+  if (cd "$SPAWN" && nix develop "$SCRIPT_DIR" --command "$@"); then
+    echo "  PASS $label"
+    return 0
+  fi
+  echo "  FAIL $label"
+  return 1
 }
 
 failed=0
 run_gate "clippy (warnings denied)" \
-    cargo clippy --workspace --all-targets --all-features -- --deny warnings \
-    || failed=1
+  cargo clippy --workspace --all-targets --all-features -- --deny warnings ||
+  failed=1
 run_gate "test" \
-    cargo test --workspace --all-features \
-    || failed=1
+  cargo test --workspace --all-features ||
+  failed=1
 
 echo
 if [[ "$failed" -eq 0 ]]; then
-    echo "Summary: spawn passes the build/lint/test CI gates."
+  echo "Summary: spawn passes the build/lint/test CI gates."
 else
-    echo "Summary: spawn FAILED a CI gate — an archetype no longer compiles or"
-    echo "passes its own CI.  Fix it under template/ (compare against the"
-    echo "tests/example-* references), not in a spawned project."
+  echo "Summary: spawn FAILED a CI gate — an archetype no longer compiles or"
+  echo "passes its own CI.  Fix it under template/ (compare against the"
+  echo "tests/example-* references), not in a spawned project."
 fi
 [[ "$failed" -eq 0 ]]

@@ -1,9 +1,5 @@
-# mkCiShell — the baseline CI/release devShell shared by every spawned
-# project and by rust-template itself.  It carries the Rust toolchain and
-# the release utilities the reusable CI workflow shells out to
-# (changelog-roller for CHANGELOG rolling and checking, cargo-semver-checks
-# for the ABI gate), so `nix develop .#ci --command ...` has them without
-# each project restating the list.
+# mkCiShell is the baseline CI/release devShell shared by every spawned
+# project and by rust-template itself.
 #
 # The function is curried: foundation binds its own `changelog-roller`
 # input once when constructing `foundation.lib.mkCiShell`, and a consumer
@@ -60,6 +56,7 @@
     "buildInputs"
     "shellHook"
   ];
+  formatters = import ./formatters.nix {inherit org-fmt;};
   baselinePackages = [
     # The Rust toolchain (cargo, clippy, rustfmt) every CI job builds
     # and lints with.
@@ -67,8 +64,6 @@
     # Rolls and checks the CHANGELOG.  The `changelog` and `abi` jobs and the
     # publish flow shell out to it.
     changelogRoller
-    # Formats org-mode files (*.org).
-    orgFmt
     # The ABI baseline gate the `abi` job runs against crates.io.
     semverChecks
     # Advisory scanning for local parity with the scheduled dependency-bump
@@ -91,7 +86,10 @@
 in
   pkgs.mkShell (passthrough
     // {
-      buildInputs = baselinePackages ++ buildInputs;
+      buildInputs =
+        baselinePackages
+        ++ formatters {inherit pkgs system orgFmt;}
+        ++ buildInputs;
       shellHook = baselineHook + shellHook;
       # A runtime marker identifying this as rust-template's CI shell.  It
       # is a real environment variable (visible as $RUST_TEMPLATE_SHELL

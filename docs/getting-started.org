@@ -159,15 +159,13 @@ export <app>_listen=0.0.0.0:8080
 
 ** Code Formatting
 
-Code is automatically formatted on commit via cargo-husky.  The pre-commit hook
-is installed automatically when you first build the project.
+Code is formatted on commit.  The dev shell installs the pre-commit hook.
+
+To format every tracked file:
 
 #+begin_src sh :exports code
-# Manually format code
-cargo fmt
-
-# Check formatting
-cargo fmt -- --check
+# Format every tracked file
+treefmt
 #+end_src
 
 The hook runs =format-staged=, which will:

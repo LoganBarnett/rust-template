@@ -50,62 +50,72 @@ mv crates/lib "crates/${PROJECT_NAME}-lib"
 
 ** Example: Adding a Background Worker
 
-1. Create the crate:
-   #+begin_src sh :exports code
-   cargo new --bin crates/worker
-   #+end_src
-2. Add to workspace ~Cargo.toml~:
-   #+begin_src toml :exports code
-   [workspace]
-   members = [
-       "crates/cli",
-       "crates/lib",
-       "crates/server",
-       "crates/worker",  # New!
-   ]
-   #+end_src
-3. Update package ~Cargo.toml~:
-   #+begin_src toml :exports code
-   # crates/worker/Cargo.toml
-   [package]
-   name = "my-app-worker"
-   version.workspace = true
-   edition.workspace = true
-   authors.workspace = true
-   license.workspace = true
-   repository.workspace = true
+*** 1. Create the crate:
 
-   [[bin]]
-   name = "my-app-worker"
-   path = "src/main.rs"
+#+begin_src sh :exports code
+cargo new --bin crates/worker
+#+end_src
 
-   [dependencies]
-   my-app-lib = { workspace = true }
-   # ... other dependencies
-   #+end_src
-4. Implement with the same patterns:
-   - Create ~config.rs~ with staged configuration types
-   - Use semantic error types with ~thiserror~
-   - Add integration tests
+*** 2. Add it to the workspace ~Cargo.toml~:
+
+#+begin_src toml :exports code
+[workspace]
+members = [
+  "crates/cli",
+  "crates/lib",
+  "crates/server",
+  "crates/worker",  # New!
+]
+#+end_src
+
+*** 3. Update the package ~Cargo.toml~:
+
+#+begin_src toml :exports code
+# crates/worker/Cargo.toml
+[package]
+name = "my-app-worker"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "my-app-worker"
+path = "src/main.rs"
+
+[dependencies]
+my-app-lib = { workspace = true }
+# ... other dependencies
+#+end_src
+
+*** 4. Implement it with the same patterns:
+
+1. Create ~config.rs~ with staged configuration types.
+2. Use semantic error types with ~thiserror~.
+3. Add integration tests.
 
 * Removing Crates You Don't Need
 
 ** Example: Removing the Server Crate
 
-1. Remove from workspace:
-   #+begin_src toml :exports code
-   # Cargo.toml
-   [workspace]
-   members = [
-       "crates/cli",
-       "crates/lib",
-       # "crates/server",  # Commented out or removed
-   ]
-   #+end_src
-2. Delete the directory:
-   #+begin_src sh :exports code
-   rm -rf crates/server
-   #+end_src
+*** 1. Remove it from the workspace:
+
+#+begin_src toml :exports code
+# Cargo.toml
+[workspace]
+members = [
+  "crates/cli",
+  "crates/lib",
+  # "crates/server",  # Commented out or removed
+]
+#+end_src
+
+*** 2. Delete the directory:
+
+#+begin_src sh :exports code
+rm --recursive --force crates/server
+#+end_src
 
 * Customizing Logging
 
@@ -358,13 +368,22 @@ ci = foundation.lib.mkCiShell {
 };
 #+end_src
 
-~mkCiShell~ seeds the shell with three packages, each an overridable argument:
+~mkCiShell~ seeds the shell with the Rust toolchain, the release CLIs the CI
+jobs invoke, and the formatter stack ~treefmt --ci~ runs.  Five of them are
+overridable arguments:
 
-- ~toolchain~ — the Rust toolchain CI compiles and lints with.  The call site
-  passes the same ~rust~ the dev shell uses, so local and CI toolchains match.
-- ~changelogRoller~: ~changelog-roller~, used by the ~changelog~ and ~abi~ jobs
-  and the publish flow.
-- ~semverChecks~ — ~cargo-semver-checks~, the ~abi~ job's crates.io ABI gate.
+1. ~toolchain~ is the Rust toolchain CI compiles and lints with.  The call site
+   passes the same ~rust~ the dev shell uses, so local and CI toolchains match.
+2. ~changelogRoller~ is ~changelog-roller~, used by the ~changelog~ and ~abi~
+   jobs and the publish flow.
+3. ~orgFmt~ is ~org-fmt~, the org-mode formatter treefmt runs.
+4. ~semverChecks~ is ~cargo-semver-checks~, the ~abi~ job's crates.io ABI gate.
+5. ~cargoAudit~ is ~cargo-audit~, for local parity with the dependency-bump
+   flow's advisory classification.
+
+The rest of the formatter stack comes from ~foundation.lib.formatters~, the same
+list the default shell takes.  Those formatters and the ~zip~ packer are not
+arguments.
 
 ** Adding tools
 
@@ -423,9 +442,9 @@ flag the shell as missing its marker.
 
 * Why =allow_auto_merge= stays off
 
-The dependency-bump workflow merges its own pull request without GitHub's
-native auto-merge, so the repo-level =allow_auto_merge= setting is irrelevant.
-Leave it at its default.  Enabling it changes nothing.
+The dependency-bump workflow merges its own pull request without GitHub's native
+auto-merge, so the repo-level =allow_auto_merge= setting is irrelevant.  Leave
+it at its default.  Enabling it changes nothing.
 
 The workflow dispatches CI for its bump commit, waits, then merges in the same
 run with ~gh pr merge --squash~.  Two properties follow, and both are why it

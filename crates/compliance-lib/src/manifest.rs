@@ -16,6 +16,7 @@ use crate::error::ComplianceError;
 use crate::provenance::CrateRole;
 use serde::Deserialize;
 use std::path::Path;
+use thiserror::Error;
 
 /// A validated check: applicability plus a fully-specified [`CheckKind`].
 #[derive(Debug, Clone)]
@@ -320,6 +321,17 @@ pub enum CheckKind {
     function: String,
     target: Option<String>,
   },
+  /// At least one element of the HTML document `target` matches the CSS
+  /// `selector`.
+  HtmlElementPresent {
+    target: String,
+    selector: HtmlSelector,
+  },
+  /// No element of the HTML document `target` matches the CSS `selector`.
+  HtmlElementAbsent {
+    target: String,
+    selector: HtmlSelector,
+  },
   /// Evaluate the module at the flake output `module` (e.g.
   /// `darwinModules.server`) inside a full nix-darwin configuration
   /// (`darwinSystem`) with the service enabled.
@@ -344,6 +356,40 @@ pub enum CheckKind {
   /// run.  This check reports that degradation as a failure.  It skips when the
   /// file is absent, which a `file-present` check already reports.
   ProvenanceSchema,
+}
+
+/// A CSS selector parsed once at manifest load, so a typo fails the load
+/// rather than a spawn.  The text is kept for verdict details, since the
+/// parsed form does not print as it was written.
+#[derive(Debug, Clone)]
+pub struct HtmlSelector {
+  pub(crate) text: String,
+  pub(crate) parsed: scraper::Selector,
+}
+
+/// A manifest `selector` that does not parse as CSS.
+#[derive(Debug, Error)]
+#[error("`{text}` is not a CSS selector: {message}")]
+pub struct HtmlSelectorParseError {
+  text: String,
+  /// scraper's description of the failure.  It is owned because scraper's
+  /// error borrows the selector text.
+  message: String,
+}
+
+impl HtmlSelector {
+  /// Parse `text` as a CSS selector group.
+  pub fn parse(text: &str) -> Result<Self, HtmlSelectorParseError> {
+    scraper::Selector::parse(text)
+      .map(|parsed| Self {
+        text: text.to_string(),
+        parsed,
+      })
+      .map_err(|error| HtmlSelectorParseError {
+        text: text.to_string(),
+        message: error.to_string(),
+      })
+  }
 }
 
 /// The TOML shape: every kind-specific field is optional and validated later.
@@ -418,6 +464,8 @@ struct RawCheck {
   line: Option<String>,
   #[serde(default)]
   points_to: Option<String>,
+  #[serde(default)]
+  selector: Option<String>,
 }
 
 /// Require a kind-specific parameter, naming the check and kind on absence.
@@ -517,6 +565,19 @@ fn require_nix_ident(
   }
 }
 
+/// Require the `selector` parameter and parse it as a CSS selector.
+fn require_selector(
+  id: &str,
+  kind: &str,
+  value: Option<String>,
+) -> Result<HtmlSelector, ComplianceError> {
+  let text = require(id, kind, "selector", value)?;
+  HtmlSelector::parse(&text).map_err(|error| ComplianceError::ManifestInvalid {
+    id: id.to_string(),
+    message: format!("kind '{kind}' parameter 'selector': {error}"),
+  })
+}
+
 /// Reject an empty section path while leaving an absent one as `None`.
 fn optional_path(
   id: &str,
@@ -569,6 +630,7 @@ impl RawCheck {
       suite,
       line,
       points_to,
+      selector,
     } = self;
 
     // A misspelled role gate would silently match no spawn.  Validation
@@ -819,6 +881,14 @@ impl RawCheck {
         require_nix_ident(&id, &kind, "function", &function)?;
         CheckKind::NixCallPresent { function, target }
       }
+      "html-element-present" => CheckKind::HtmlElementPresent {
+        target: require(&id, &kind, "target", target)?,
+        selector: require_selector(&id, &kind, selector)?,
+      },
+      "html-element-absent" => CheckKind::HtmlElementAbsent {
+        target: require(&id, &kind, "target", target)?,
+        selector: require_selector(&id, &kind, selector)?,
+      },
       // Reaches through --argstr, so `module` needs no bare-identifier rule.
       "darwin-module-evaluates" => CheckKind::DarwinModuleEvaluates {
         module: require(&id, &kind, "module", module)?,
@@ -1282,6 +1352,51 @@ mod tests {
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert!(check.when_foundation_feature.is_none());
+  }
+
+  #[test]
+  fn validates_an_html_element_present_check() {
+    let toml = r#"
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "html-element-present"
+      target = "frontend/public/index.html"
+      selector = 'link[rel="stylesheet"][href="/style.css"]'
+    "#;
+    let raw: RawManifest = toml::from_str(toml).unwrap();
+    let check = raw.check.into_iter().next().unwrap().validate().unwrap();
+    match check.kind {
+      CheckKind::HtmlElementPresent { target, selector } => {
+        assert_eq!(target, "frontend/public/index.html");
+        assert_eq!(
+          selector.text,
+          r#"link[rel="stylesheet"][href="/style.css"]"#
+        );
+      }
+      other => panic!("wrong kind: {other:?}"),
+    }
+  }
+
+  #[test]
+  fn html_element_absent_rejects_an_invalid_selector() {
+    let toml = r#"
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "html-element-absent"
+      target = "frontend/public/index.html"
+      selector = "style["
+    "#;
+    let raw: RawManifest = toml::from_str(toml).unwrap();
+    let error = raw
+      .check
+      .into_iter()
+      .next()
+      .unwrap()
+      .validate()
+      .unwrap_err();
+    assert!(matches!(error, ComplianceError::ManifestInvalid { .. }));
   }
 
   #[test]

@@ -152,4 +152,3 @@ jobs:
           nix build --no-link --print-out-paths \
             '.#packages.x86_64-linux.cross-fixture-x86_64-windows' \
             '.#packages.x86_64-linux.cross-fixture-aarch64-windows'
-

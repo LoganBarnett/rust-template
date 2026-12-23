@@ -11,7 +11,7 @@
 
 # Logging configuration
 log_level = "info"  # Options: trace, debug, info, warn, error
-log_format = "text"  # Options: text, json
+log_format = "text" # Options: text, json
 
 # CLI-specific options
 # name = "World"

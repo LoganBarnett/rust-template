@@ -105,9 +105,10 @@ hierarchies.
 ** Auto-formatted code
 
 A pre-commit hook runs [[https://github.com/numtide/treefmt][treefmt]], formatting Rust (=rustfmt=), Elm (=elm-format=),
-Nix (=alejandra=), and CSS (=prettier=) in a single pass. CI enforces the same
-check.  Formatting debates are settled once in configuration, not revisited on
-every pull request.
+Nix (=alejandra=), CSS, HTML, JSON and YAML (=prettier=), org (=org-fmt=), TOML
+(=taplo=), and shell (=shfmt=) in a single pass.  CI rejects a pull request that
+=treefmt --ci= would change.  Formatting debates are settled once in
+configuration, not revisited on every pull request.
 
 ** Starter integration tests
 

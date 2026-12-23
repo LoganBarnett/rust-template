@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
-    # CRATE_MEMBERS
+  # CRATE_MEMBERS
 ]
 
 [workspace.package]
@@ -17,7 +17,11 @@ rust-template-foundation = { git = "https://github.com/LoganBarnett/rust-templat
 
 # Logging and tracing
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+tracing-subscriber = { version = "0.3", features = [
+  "env-filter",
+  "json",
+  "fmt",
+] }
 
 # Utilities
 # Method chaining that keeps logging/inspection inside a call chain instead of
@@ -50,7 +54,10 @@ tower-http = { version = "0.6", features = ["trace", "cors"] }
 # Content-Type the foundation's SPA service returns; `interpolate-folder-path`
 # lets the `#[folder]` attribute expand `$RUST_TEMPLATE_FRONTEND_DIR` (set by
 # the server crate's build.rs).
-rust-embed = { version = "8", features = ["mime-guess", "interpolate-folder-path"] }
+rust-embed = { version = "8", features = [
+  "mime-guess",
+  "interpolate-folder-path",
+] }
 
 # Testing
 tempfile = "3"
@@ -59,7 +66,13 @@ tempfile = "3"
 prometheus = "0.13"
 
 # OpenAPI (re-exported by foundation, but needed for ApiRouter in app code)
-aide = { version = "0.15", features = ["axum", "axum-json", "axum-query", "scalar", "macros"] }
+aide = { version = "0.15", features = [
+  "axum",
+  "axum-json",
+  "axum-query",
+  "scalar",
+  "macros",
+] }
 schemars = "0.9"
 
 # Authentication (re-exported by foundation, needed for CoreClient type in app)
@@ -154,5 +167,4 @@ redundant_pattern_matching = "warn"
 # Every run reports the held set, so a hold cannot rot silently.  Example:
 #   { package = "foo", reason = "waiting on owner/repo#123 to ship in a tag" }
 [workspace.metadata.dependency-bump]
-hold = [
-]
+hold = []

@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 mod elm_frontend;
+mod html_element;
 mod module_evaluates;
 mod nix_call;
 mod provenance_schema;
@@ -301,6 +302,12 @@ pub fn run_check(check: &Check, ctx: &SpawnContext) -> Verdict {
     }
     CheckKind::NixCallPresent { function, target } => {
       nix_call::nix_call_present(ctx.dir, function, target.as_deref())
+    }
+    CheckKind::HtmlElementPresent { target, selector } => {
+      html_element::html_element_present(ctx.dir, target, selector)
+    }
+    CheckKind::HtmlElementAbsent { target, selector } => {
+      html_element::html_element_absent(ctx.dir, target, selector)
     }
     CheckKind::DarwinModuleEvaluates { module } => {
       module_evaluates::module_evaluates(

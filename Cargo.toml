@@ -1,22 +1,22 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/foundation-derive",
-    "crates/foundation",
-    "crates/compliance-lib",
-    "crates/compliance-cli",
-    "crates/dependency-bump-lib",
-    "crates/dependency-bump-cli",
-    "crates/review-lib",
-    "crates/review-cli",
-    "crates/format-staged-lib",
-    "crates/format-staged-cli",
-    # CRATE_MEMBERS
-    # A build-only regression fixture for the zig-linked build helpers:
-    # mkDarwinCrossPackages (C-compiling and framework-linking cross paths) and
-    # mkGnuPortablePackages (linking a modern-glibc host shared library); never
-    # published or released.
-    "crates/cross-fixture",
+  "crates/foundation-derive",
+  "crates/foundation",
+  "crates/compliance-lib",
+  "crates/compliance-cli",
+  "crates/dependency-bump-lib",
+  "crates/dependency-bump-cli",
+  "crates/review-lib",
+  "crates/review-cli",
+  "crates/format-staged-lib",
+  "crates/format-staged-cli",
+  # CRATE_MEMBERS
+  # A build-only regression fixture for the zig-linked build helpers:
+  # mkDarwinCrossPackages (C-compiling and framework-linking cross paths) and
+  # mkGnuPortablePackages (linking a modern-glibc host shared library); never
+  # published or released.
+  "crates/cross-fixture",
 ]
 
 # Shared metadata for workspace members.  Each crate inherits these
@@ -150,5 +150,4 @@ strip = true
 # reports the held set, so a hold cannot rot silently.  Example:
 #   { package = "foo", reason = "waiting on owner/repo#123 to ship in a tag" }
 [workspace.metadata.dependency-bump]
-hold = [
-]
+hold = []
