@@ -39,6 +39,13 @@ const CONVENTION_PATHS: [&str; 6] = [
   "template/llms.org",
 ];
 
+/// The changelog.  Its authoring section is a convention.  Its release history
+/// is not.
+const CHANGELOG_PATH: &str = "CHANGELOG.org";
+
+/// The changelog's top-level heading over the rules for an entry.
+const AUTHORING_HEADING: &str = "* Authoring";
+
 /// The reviewer may look but not touch.
 const READ_ONLY_TOOLS: &str = "Read,Grep,Glob";
 
@@ -106,7 +113,7 @@ pub fn packet(scope: &Scope) -> Result<String, ReviewError> {
        Read tool.\n\n"
         .to_string(),
       format!("CONVENTIONS (working tree)\n{}\n\n", "-".repeat(40)),
-      conventions(scope.worktree)?,
+      conventions(scope.worktree.root())?,
       global_instructions()?,
       history_section(scope.history),
       format!(
@@ -153,23 +160,60 @@ fn block(label: &str, body: &str) -> String {
 /// block; a path the tree lacks contributes nothing.  A copy read at the diff
 /// base lacks any edit the change set under review makes to it, so the tree is
 /// read even though the diff is taken against the base.
-fn conventions(worktree: &Worktree) -> Result<String, ReviewError> {
+fn conventions(root: &Path) -> Result<String, ReviewError> {
   CONVENTION_PATHS
     .iter()
-    .map(|path| convention(worktree.root(), path))
+    .map(|path| convention(root, path))
+    .chain(std::iter::once(changelog_authoring(root)))
     .collect::<Result<Vec<_>, _>>()
     .map(|blocks| blocks.into_iter().flatten().collect())
 }
 
 fn convention(root: &Path, path: &str) -> Result<Option<String>, ReviewError> {
+  convention_text(root, path)
+    .map(|text| text.map(|text| block(&format!("CONVENTIONS: {path}"), &text)))
+}
+
+/// The changelog's rules for its own entries, as a packet block.
+fn changelog_authoring(root: &Path) -> Result<Option<String>, ReviewError> {
+  convention_text(root, CHANGELOG_PATH).map(|text| {
+    text.as_deref().and_then(authoring_section).map(|section| {
+      block(
+        &format!("CONVENTIONS: {CHANGELOG_PATH} (Authoring section)"),
+        &section,
+      )
+    })
+  })
+}
+
+/// A document's text, or `None` when the working tree lacks the document.
+fn convention_text(
+  root: &Path,
+  path: &str,
+) -> Result<Option<String>, ReviewError> {
   match std::fs::read_to_string(root.join(path)) {
-    Ok(text) => Ok(Some(block(&format!("CONVENTIONS: {path}"), &text))),
+    Ok(text) => Ok(Some(text)),
     Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
     Err(source) => Err(ReviewError::ConventionRead {
       path: root.join(path),
       source,
     }),
   }
+}
+
+/// The lines of `changelog` from its authoring heading up to the next
+/// top-level heading, or `None` when it has no authoring heading.  Org reads
+/// a line that opens with `* ` as a top-level heading even inside a block.
+fn authoring_section(changelog: &str) -> Option<String> {
+  let section = changelog
+    .lines()
+    .skip_while(|line| line.trim_end() != AUTHORING_HEADING)
+    .enumerate()
+    .take_while(|(index, line)| *index == 0 || !line.starts_with("* "))
+    .map(|(_, line)| line)
+    .collect::<Vec<_>>()
+    .join("\n");
+  (!section.is_empty()).then_some(section)
 }
 
 /// The user's global instructions, which the conventions defer to on matters
@@ -676,5 +720,42 @@ mod tests {
   fn the_history_section_is_omitted_when_empty() {
     assert!(history_section("").is_empty());
     assert!(history_section("Round 1").contains("REVIEW HISTORY"));
+  }
+
+  /// A changelog with its rules above its release history.  It is flush-left
+  /// because org requires a heading at column zero.
+  const CHANGELOG: &str = r"
+#+title: Changelog
+
+* Authoring
+
+Keep entries short.
+
+** Examples
+
+1. A short entry.
+
+* Upcoming
+** Added
+1. A released feature.
+* v0.1.0
+";
+
+  #[test]
+  fn the_changelog_sends_its_authoring_section_without_its_history() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join(CHANGELOG_PATH), CHANGELOG).unwrap();
+    let packet = conventions(root.path()).unwrap();
+    assert!(packet.contains("Keep entries short."), "{packet}");
+    assert!(packet.contains("A short entry."), "{packet}");
+    assert!(!packet.contains("A released feature."), "{packet}");
+  }
+
+  #[test]
+  fn a_changelog_without_an_authoring_section_sends_nothing() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join(CHANGELOG_PATH), "* Upcoming\n** Added\n")
+      .unwrap();
+    assert!(conventions(root.path()).unwrap().is_empty());
   }
 }
