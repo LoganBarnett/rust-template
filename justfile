@@ -15,7 +15,7 @@ test: test-integration test-formatters ci-test test-runner-labels test-merge-whe
 # catches API drift between the template's emitted flake.nix and
 # the foundation library it depends on.
 test-integration:
-  ./test-crate-add.sh
+  ./scripts/test-crate-add.sh
 
 # Formatter-coverage test.
 #
@@ -23,7 +23,7 @@ test-integration:
 # in template/treefmt.toml is on PATH inside the devShell and
 # actually rewrites known-malformed files.
 test-formatters:
-  ./test-formatters.sh
+  ./scripts/test-formatters.sh
 
 # Full-CI emission test.
 #
@@ -32,7 +32,7 @@ test-formatters:
 # own CI runs.  Catches archetype drift that only surfaces on a real compile —
 # the other emission tests evaluate the flake but never build the crates.
 ci-test:
-  ./ci-test.sh
+  ./scripts/ci-test.sh
 
 # Floating-runner-label guard.
 #
@@ -41,11 +41,11 @@ ci-test:
 # scheduled dependency bump's CI-gated pull request, never under every
 # branch at once.
 test-runner-labels:
-  ./test-runner-labels.sh
+  ./scripts/test-runner-labels.sh
 
 # Tests the merge-when-green verdict against crafted pull request facts.
 test-merge-when-green:
-  ./test-merge-when-green.sh
+  ./scripts/test-merge-when-green.sh
 
 # Audit every registered spawn against the compliance manifest.
 #

@@ -4,8 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE_DIR="$SCRIPT_DIR/template"
 
-# shellcheck source=script-common.sh
-source "$SCRIPT_DIR/script-common.sh"
+# shellcheck source=scripts/script-common.sh
+source "$SCRIPT_DIR/scripts/script-common.sh"
 
 CRATE_TYPE=""
 PROJECT_DIR=""
