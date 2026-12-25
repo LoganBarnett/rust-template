@@ -1692,7 +1692,10 @@ section = ["Changelog conventions"]
 
 [[check]]
 id = "contributing-changelog-conventions-paragraphs"
-description = "CONTRIBUTING.org's changelog conventions carry the template's paragraphs: the subheadings, adopter-first numbered entries, and the CI-enforced entry per pull request."
+description = """
+CONTRIBUTING.org's changelog conventions carry the template's paragraph: the \
+CI-enforced entry per pull request and the pointer to CHANGELOG.org's \
+Authoring section."""
 kind = "template-paragraphs-in-order"
 target = "CONTRIBUTING.org"
 section = ["Changelog conventions"]
@@ -1725,6 +1728,25 @@ description = "CONTRIBUTING.org's merging section carries the template's paragra
 kind = "template-paragraphs-in-order"
 target = "CONTRIBUTING.org"
 section = ["Merging a pull request"]
+
+# The changelog carries the rules for its own entries, so they sit beside the
+# entries they govern.
+
+[[check]]
+id = "changelog-authoring-section"
+description = "CHANGELOG.org carries the Authoring section."
+kind = "section-exists"
+target = "CHANGELOG.org"
+section = ["Authoring"]
+
+[[check]]
+id = "changelog-authoring-paragraphs"
+description = """
+CHANGELOG.org's Authoring section carries the template's rules for writing an \
+entry."""
+kind = "template-paragraphs-in-order"
+target = "CHANGELOG.org"
+section = ["Authoring"]
 
 # ── Pre-seeded CHANGELOG.org Upcoming scaffold ───────────────────────
 # A fresh emission seeds the Upcoming section with the documented

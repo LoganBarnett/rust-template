@@ -1,10 +1,70 @@
 #+title:     Changelog
 #+language:  en
 
+* Authoring
+
+The changelog is for people who consume or upgrade this software.  It is not a
+commit log.  An entry says what changed for them and what they must do about it.
+
+Entries that predate these rules may break them.  Do not treat old entries as
+examples.
+
+** Subheadings
+
+Each entry goes under the subheading of ~* Upcoming~ that fits it:
+
+1. ~Added~ holds new features and behavior.
+2. ~Fixes~ holds behavior that was broken and now works.
+3. ~Breaking~ holds API breaks and every change an adopter must act on.
+4. ~Maintenance~ holds dependency bumps and nothing else.
+5. ~Security~ holds dependency bumps that clear an advisory and nothing else.
+
+A change that fits two subheadings gets an entry under each.
+
+** Entries
+
+These rules apply to every entry:
+
+1. Write each entry as a numbered list item.
+2. Write for an adopter who has the release notes.  Do not describe the diff.
+3. Open with the impact on the adopter.
+4. Name the surface the adopter sees.  Leave the implementation out.
+5. Keep the mechanism to a clause.  The commit history holds the rest.
+6. Give one outcome one entry.  The internal changes behind it do not get their
+   own.
+7. In a ~Breaking~ entry, say what the adopter must do.
+8. Outside ~Breaking~, spend one sentence.  A run-on does not count as one.
+9. Do not say that no action is needed.  Only a ~Breaking~ entry needs any.
+
+** Examples
+
+Bad: This ~Fixes~ entry narrates the mechanism and announces that no action is
+needed.
+
+#+begin_quote
+1. Scheduled dependency bumps merge on their own again.  The bump workflow that
+   shipped last release opened its pull request and then dispatched CI, but a
+   token-dispatched run cannot trigger the follow-up that does the merge
+   (GitHub suppresses it), so bumps sat green but unmerged; the flow now opens,
+   re-runs CI, and merges within a single run.  No action needed.
+#+end_quote
+
+The adopter has to sift the outcome out of it.  This form states only the
+outcome:
+
+#+begin_quote
+1. Scheduled dependency bumps merge on their own again.
+#+end_quote
+
 * Upcoming
 ** Added
+1. ~just review~ judges changelog entries against the ~* Authoring~ section of
+   ~CHANGELOG.org~.
 ** Fixes
 ** Breaking
+1. The changelog rules move from ~CONTRIBUTING.org~ to an ~* Authoring~ section
+   at the top of ~CHANGELOG.org~.  Spawns should run a compliance sync and
+   delete the old rules from ~CONTRIBUTING.org~.
 ** Maintenance
 ** Security
 * v0.153.0
