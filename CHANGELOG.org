@@ -58,15 +58,18 @@ outcome:
 
 * Upcoming
 ** Added
+** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.154.0
+** Added
 1. ~just review~ judges changelog entries against the ~* Authoring~ section of
    ~CHANGELOG.org~.
-** Fixes
 ** Breaking
 1. The changelog rules move from ~CONTRIBUTING.org~ to an ~* Authoring~ section
    at the top of ~CHANGELOG.org~.  Spawns should run a compliance sync and
    delete the old rules from ~CONTRIBUTING.org~.
-** Maintenance
-** Security
 * v0.153.0
 ** Added
 1. Prettier formats ~*.html~ files and the CSS inside their ~<style>~ blocks.
