@@ -19,9 +19,10 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=script-common.sh
-source "$SCRIPT_DIR/script-common.sh"
+# This is the rust-template checkout.  script-common.sh names it SCRIPT_DIR.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/script-common.sh
+source "$SCRIPT_DIR/scripts/script-common.sh"
 TMPBASE="$(mktemp --directory)"
 SPAWN="$TMPBASE/format-coverage-test"
 SPAWN_NAME="format-coverage-test"

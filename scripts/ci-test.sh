@@ -17,7 +17,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# This is the rust-template checkout.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMPBASE="$(mktemp --directory)"
 SPAWN="$TMPBASE/ci-coverage-test"
 SPAWN_NAME="ci-coverage-test"

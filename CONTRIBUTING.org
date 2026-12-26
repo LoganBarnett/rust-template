@@ -12,6 +12,11 @@ have their own =CONTRIBUTING.org= with project-specific conventions.
 - Every document must be reachable — directly or indirectly — from =README.org=.
 - Use org-mode for all new documents.
 
+* Script conventions
+
+The repository root holds only the scripts =README.org= tells a user to run.
+Every other script lives in =scripts/=.
+
 * Development environment
 
 Enter the Nix dev shell before running any commands:

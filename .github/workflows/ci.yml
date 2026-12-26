@@ -61,7 +61,7 @@ jobs:
       - uses: ./.github/actions/setup-nix
 
       - name: Run ${{ matrix.script }}
-        run: nix develop --command ./${{ matrix.script }}
+        run: nix develop --command ./scripts/${{ matrix.script }}
 
   # Guards mkDarwinCrossPackages against the two darwin cross-compile paths the
   # release crates never exercise: a C-compiling dependency (`ring`, compiled by

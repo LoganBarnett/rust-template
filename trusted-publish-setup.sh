@@ -19,8 +19,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# shellcheck source=script-common.sh
-source "$SCRIPT_DIR/script-common.sh"
+# shellcheck source=scripts/script-common.sh
+source "$SCRIPT_DIR/scripts/script-common.sh"
 
 PROJECT_DIR=""
 WORKFLOW_FILE="publish.yml"

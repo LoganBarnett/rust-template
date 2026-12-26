@@ -9,7 +9,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# This is the rust-template checkout.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERDICT="$SCRIPT_DIR/.github/actions/merge-when-green/verdict.jq"
 
 # A maintainer approved commit aaaaaaa five minutes into its build, the build
