@@ -58,11 +58,13 @@ outcome:
 
 * Upcoming
 ** Added
-1. The template repo's test scripts live under ~scripts/~.  No action needed.
 ** Fixes
 ** Breaking
 ** Maintenance
 ** Security
+* v0.155.0
+** Added
+1. The template repo's test scripts live under ~scripts/~.  No action needed.
 * v0.154.0
 ** Added
 1. ~just review~ judges changelog entries against the ~* Authoring~ section of
