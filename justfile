@@ -5,7 +5,8 @@
 # same scripts as a matrix in .github/workflows/ci.yml rather than through
 # this recipe, so a new script must be added in both places to gate
 # everywhere — here for local runs and there for CI.
-test: test-integration test-formatters ci-test test-runner-labels test-merge-when-green
+test: test-integration test-formatters ci-test test-runner-labels \
+  test-merge-when-green test-template-lock
 
 # Crate-add and project-emission integration tests.
 #
@@ -46,6 +47,14 @@ test-runner-labels:
 # Tests the merge-when-green verdict against crafted pull request facts.
 test-merge-when-green:
   ./scripts/test-merge-when-green.sh
+
+# Stale-template-lock guard.
+#
+# Fails when template/flake.lock pins a foundation older than the one the
+# latest release shipped.  The publish workflow re-locks it on every release,
+# and no other test notices a release that skipped it.
+test-template-lock:
+  ./scripts/test-template-lock.sh
 
 # Audit every registered spawn against the compliance manifest.
 #

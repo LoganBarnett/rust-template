@@ -18,6 +18,14 @@ on:
           a project that ships no binaries, though that workflow no-ops anyway).
         type: string
         default: "release-binaries.yml"
+      foundation-relock-dir:
+        description: >-
+          Directory of a flake whose `foundation` input is re-locked to the
+          commit being released.  The lock joins the release commit.  Only
+          rust-template sets this.  Template spawns opt out via the default
+          value.
+        type: string
+        default: ""
 
 jobs:
   publish:
@@ -87,6 +95,19 @@ jobs:
           --input-file ${{ inputs.changelog-file }}
           --version "v${{ steps.bump.outputs.version }}"
           --in-place
+
+      - name: Re-lock foundation to the commit being released
+        # Spawns use the default (blank string) so they don't perform their
+        # re-lock during their own releases.
+        if: inputs.foundation-relock-dir != ''
+        run: |
+          nix flake update foundation \
+            --override-input foundation "github:${REPO}/$(git rev-parse HEAD)" \
+            --flake "./${RELOCK_DIR}"
+          git add "${RELOCK_DIR}/flake.lock"
+        env:
+          REPO: ${{ github.repository }}
+          RELOCK_DIR: ${{ inputs.foundation-relock-dir }}
 
       - name: Commit and push release
         run: |

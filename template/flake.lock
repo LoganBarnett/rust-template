@@ -73,6 +73,7 @@
           "changelog-roller"
         ],
         "crane": "crane_3",
+        "nix-darwin": "nix-darwin",
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -80,16 +81,38 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1780091015,
-        "narHash": "sha256-LHmRkL6b9zDW7w9xY3MhCnQh3t0aTxrsRgD0UQB4VtE=",
+        "lastModified": 1798246034,
+        "narHash": "sha256-1dAvGxcWPj4nzemadHyjNfhaeIGfjMwtYr/P4raTx/U=",
         "owner": "LoganBarnett",
         "repo": "rust-template",
-        "rev": "be495371658e118a3b0c1db1dfff649b18d1fd4c",
+        "rev": "dacc7e342a2217f813513c0f7481c8f25256f9b4",
         "type": "github"
       },
       "original": {
         "owner": "LoganBarnett",
         "repo": "rust-template",
+        "type": "github"
+      }
+    },
+    "nix-darwin": {
+      "inputs": {
+        "nixpkgs": [
+          "foundation",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797297802,
+        "narHash": "sha256-Kk6j555cr76dbVRIRdRYcKkTnH5orhqD5E0QyCmSTmA=",
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "rev": "4748a9b01d0df23ea74e42fe300c51a1900a5c20",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-darwin",
+        "ref": "nix-darwin-26.11",
+        "repo": "nix-darwin",
         "type": "github"
       }
     },
@@ -173,11 +196,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1780088241,
-        "narHash": "sha256-MRZUj/uZBhIvPJmOIjGzM9PlU+H/of72DNrnwnCwzOw=",
+        "lastModified": 1780170211,
+        "narHash": "sha256-J88qNRVC5YFxp1AaqsW6R6bByjFxZ4n+dXsTV439CV4=",
         "owner": "LoganBarnett",
         "repo": "org-fmt",
-        "rev": "25c865b87f50f8e4633c18570af387dd5708d925",
+        "rev": "92a603feea4ae8c9046e4e2ad0dfbf5950d4af4c",
         "type": "github"
       },
       "original": {
