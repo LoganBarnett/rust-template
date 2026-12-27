@@ -10,7 +10,7 @@ on:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -37,7 +37,7 @@ jobs:
 
   format:
     name: Formatting
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -56,7 +56,7 @@ jobs:
 
   clippy:
     name: Clippy (warnings denied)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -85,7 +85,7 @@ jobs:
 
   changelog:
     name: Changelog entry required
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Runs on every event, including pushes to main, so the requirement holds
     # on every path into main.
     steps:
@@ -120,7 +120,7 @@ jobs:
 
   abi:
     name: ABI compatibility
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Runs on PRs and on pushes so the asymmetric "ABI break ⇒
     # Breaking entry" rule holds on every path into main, including
     # direct pushes that bypass the PR flow.
@@ -198,7 +198,7 @@ jobs:
 
   flake-checks:
     name: Flake checks
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 

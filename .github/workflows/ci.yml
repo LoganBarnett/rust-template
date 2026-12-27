@@ -40,7 +40,7 @@ jobs:
   # each surfaces as its own named check.
   template-tests:
     name: Template test (${{ matrix.script }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +48,6 @@ jobs:
           - test-crate-add.sh
           - test-formatters.sh
           - ci-test.sh
-          - test-runner-labels.sh
           - test-merge-when-green.sh
           - test-template-lock.sh
     steps:
@@ -78,7 +77,7 @@ jobs:
   # crate.  Only x86_64-linux produces the cross output, hence ubuntu.
   darwin-cross-fixture:
     name: Darwin cross fixture build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -108,7 +107,7 @@ jobs:
   # x86_64-linux produces the portable output, hence ubuntu.
   gnu-portable-fixture:
     name: Gnu portable fixture build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -140,7 +139,7 @@ jobs:
   # both Windows arches.
   windows-cross-fixture:
     name: Windows cross fixture build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 

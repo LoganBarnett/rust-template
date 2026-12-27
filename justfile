@@ -5,8 +5,8 @@
 # same scripts as a matrix in .github/workflows/ci.yml rather than through
 # this recipe, so a new script must be added in both places to gate
 # everywhere — here for local runs and there for CI.
-test: test-integration test-formatters ci-test test-runner-labels \
-  test-merge-when-green test-template-lock
+test: test-integration test-formatters ci-test test-merge-when-green \
+  test-template-lock
 
 # Crate-add and project-emission integration tests.
 #
@@ -35,15 +35,6 @@ test-formatters:
 ci-test:
   ./scripts/ci-test.sh
 
-# Floating-runner-label guard.
-#
-# Fails when any workflow selects a GitHub-hosted runner by a `-latest`
-# label.  The labels are pinned so the image changes only through the
-# scheduled dependency bump's CI-gated pull request, never under every
-# branch at once.
-test-runner-labels:
-  ./scripts/test-runner-labels.sh
-
 # Tests the merge-when-green verdict against crafted pull request facts.
 test-merge-when-green:
   ./scripts/test-merge-when-green.sh
@@ -71,8 +62,7 @@ compliance *ARGS:
 #
 # The working-tree half of the scheduled dependency-bump flow: runs `cargo
 # update` across the workspace, classifies each bump against `cargo audit`,
-# advances the pinned GitHub-hosted runner labels in the workflows, and
-# composes the CHANGELOG entries — then stops.  Nothing is committed or
+# and composes the CHANGELOG entries.  Then it stops.  Nothing is committed or
 # pushed; review the diff and commit yourself.  The scheduled workflow
 # (.github/workflows/dependency-bump.yml) runs the same engine and owns the
 # branch/PR/merge half.  Runs from source (like `just compliance`) so local

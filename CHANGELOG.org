@@ -59,7 +59,12 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+1. Scheduled dependency bumps land again in a repository whose workflows pin a
+   versioned Ubuntu runner.
 ** Breaking
+1. The ~dependency-bump~ tool no longer advances runner labels or accepts
+   ~--runner-images-readme-url~.  Drop the flag, its environment variable, or
+   its config key if you set one.
 ** Maintenance
 ** Security
 * v0.157.0
