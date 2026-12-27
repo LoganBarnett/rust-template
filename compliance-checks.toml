@@ -149,17 +149,6 @@ description = "The flake's packages are keyed by exactly the systems foundation.
 kind = "flake-systems-from-foundation"
 output = "packages"
 
-# The bare `26.11` ref is a frozen release tag that never receives backports,
-# so a spawn pinning it can never pick up fixes.  The literal below moves with
-# the template's own pin on each release bump.  That is the sync mechanism
-# working: bumping it here flags every spawn still on the old branch.
-[[check]]
-id = "flake-nixpkgs-maintained-branch"
-description = "The flake pins nixpkgs to the maintained release branch rather than a frozen release tag."
-kind = "file-contains"
-target = "flake.nix"
-contains = "github:NixOS/nixpkgs/nixos-26.11"
-
 # The macOS cross-compiled package output (`<crate>-aarch64-darwin`), built on
 # x86_64-linux via zig so no macOS runner is needed.  Evaluating it rather than
 # matching text proves the mkDarwinCrossPackages wiring resolves, not merely
@@ -174,25 +163,11 @@ output = "packages"
 system = "x86_64-linux"
 suffix = "-aarch64-darwin"
 
-# The flake carries the flag-driven Apple-SDK wiring (appleSdk taken from
-# foundation.lib.pkgsUnfreeFor when apple-frameworks is set), so a spawn whose
-# flake predates that wiring — and would therefore silently drop the SDK even
-# with the flag on — is flagged for a sync.  Ungated: the wiring is emitted
-# unconditionally (the flag only decides the value at eval), so every current
-# spawn carries it regardless of whether it links frameworks.  The companion
-# json check above guards the flag itself.
-[[check]]
-id = "flake-wires-apple-sdk"
-description = "The flake carries the foundation.lib.pkgsUnfreeFor Apple-SDK wiring so a framework-linking spawn's darwin cross-build receives the SDK."
-kind = "file-contains"
-target = "flake.nix"
-contains = "pkgsUnfreeFor"
-
 # Enabling foundation's `auth` feature *forces* Apple-framework linking (its
 # rustls-native-certs / platform-verifier stack links the Security,
 # SystemConfiguration, and CoreFoundation frameworks), so an auth spawn whose
 # darwin cross-build has no Apple SDK fails at link on the missing frameworks.
-# The emitted flake wires `appleSdk` (via foundation.lib.pkgsUnfreeFor) only
+# foundation.lib.mkFlake wires `appleSdk` (via foundation.lib.pkgsUnfreeFor) only
 # when `apple-frameworks` is true, so an auth spawn must set that flag.  It is
 # gated on the feature via `when_foundation_feature`: a spawn that runs a
 # server without auth links no frameworks, so the check skips rather than
@@ -1052,13 +1027,6 @@ id = "lib-no-main"
 description = "The lib crate is a library and must not have a binary entrypoint at crates/lib/src/main.rs."
 kind = "file-absent"
 path = "crates/lib/src/main.rs"
-
-[[check]]
-id = "lib-logging-globs-foundation"
-description = "The lib crate's logging module re-exports foundation's logging module via a glob for backward compatibility."
-kind = "rust-use-glob"
-target = "crates/lib/src/logging.rs"
-path = "rust_template_foundation::logging"
 
 [[check]]
 id = "cli-config-present"
@@ -1924,15 +1892,14 @@ description = "The default devShell provides taplo, which the pre-commit hook's 
 kind = "dev-shell-package"
 package = "taplo"
 
-# The formatter list lives in the foundation flake.  The `ci` shell already
-# takes it through mkCiShell.  A default devShell that takes it too cannot
-# drift from the `ci` shell.
+# The flake hands its outputs to the foundation.  The dev shells, the release
+# variants, and the flake checks then arrive with the foundation pin.
 [[check]]
-id = "dev-shell-formatters-from-foundation"
-description = "flake.nix calls the foundation's formatters, so the default devShell carries the same formatter set as the `ci` shell and a formatter the template adds reaches the spawn on its next foundation bump."
+id = "flake-calls-mk-flake"
+description = "flake.nix calls foundation.lib.mkFlake, so its outputs come from the locked foundation rather than from wiring copied into the spawn."
 kind = "nix-call-present"
 target = "flake.nix"
-function = "formatters"
+function = "mkFlake"
 
 # ── Code-review gate (.claude) ───────────────────────────────────────
 # We emit some Claude settings to help ensure our LLM and contributing

@@ -104,7 +104,7 @@ assert_exit_code() {
 #
 # Spawned projects normally pin foundation via flake.lock to a historical
 # commit, so they may continue to eval even when the template's emitted
-# flake.nix drifts out of sync with foundation's `lib.mkRustPackages` API.
+# flake.nix drifts out of sync with foundation's `lib.mkFlake` API.
 # That drift only bites users when they run `nix flake update`.  Override
 # foundation to the rust-template git tree under test so this assertion
 # catches the drift before it ships.
@@ -169,6 +169,32 @@ assert_apple_sdk_wired() {
     --apply "$apply" 2> /dev/null)
   if [[ "$got" != "true" ]]; then
     echo "  assertion failed: expected all -aarch64-darwin appleSdkWired == $expected for $dir (eval result: '${got:-<empty>}')" >&2
+    return 1
+  fi
+}
+
+# Assert the emitted project's flake builds exactly the given binary crates.
+# The flake reads its crate map from rust-template.json, so this proves the
+# inventory crate-add.sh writes reaches the outputs.
+assert_flake_crates() {
+  local dir="$1" expected="$2"
+  if ! command -v nix &> /dev/null; then
+    echo "  (skipping flake-crates eval, nix not on PATH)"
+    return 0
+  fi
+  # The system in the probe is arbitrary.  The app names do not vary by system.
+  local got
+  got=$(nix \
+    --extra-experimental-features 'nix-command flakes' \
+    eval \
+    --raw \
+    --override-input foundation "git+file://$SCRIPT_DIR" \
+    --no-update-lock-file \
+    "$dir#apps.x86_64-linux" \
+    --apply 'apps: builtins.concatStringsSep " " (builtins.attrNames apps)' \
+    2> /dev/null)
+  if [[ "$got" != "$expected" ]]; then
+    echo "  assertion failed: expected the flake of $dir to build the crates '$expected' (eval result: '${got:-<empty>}')" >&2
     return 1
   fi
 }
@@ -271,11 +297,15 @@ test_new_project_default() {
   assert_file_contains "$dir/Cargo.toml" '"crates/cli"'
   assert_file_contains "$dir/Cargo.toml" '"crates/server"'
 
-  # flake.nix has sentinel blocks for binary crates.
-  assert_file_contains "$dir/flake.nix" '# CRATE:cli:begin'
-  assert_file_contains "$dir/flake.nix" '# CRATE:cli:end'
-  assert_file_contains "$dir/flake.nix" '# CRATE:server:begin'
-  assert_file_contains "$dir/flake.nix" '# CRATE:server:end'
+  # The flake builds both binary crates.
+  assert_flake_crates "$dir" "cli server" || return 1
+
+  # The flake carries the project's name and description.  The template spells
+  # the name rust-template-spawn, which the plain rust-template substitution
+  # would turn into test-app-spawn.
+  assert_file_contains "$dir/flake.nix" 'name = "test-app";' || return 1
+  assert_file_contains "$dir/flake.nix" \
+    'description = "Test application";' || return 1
 
   # No rust-template literals remain, except: the foundation crate
   # (rust-template-foundation), any `<owner>/rust-template` git/flake/file
@@ -285,7 +315,7 @@ test_new_project_default() {
   # and the foundation input's repository in flake.lock.
   local allowed='rust-template-foundation\|/rust-template\|rust-template\.json'
   allowed+='\|"repo": "rust-template"'
-  assert_no_occurrence "$dir" "rust-template" "$allowed"
+  assert_no_occurrence "$dir" "rust-template" "$allowed" || return 1
 
   # Package names match test-app-{cli,server,lib}.
   assert_file_contains "$dir/crates/cli/Cargo.toml" 'name = "test-app-cli"'
@@ -339,8 +369,7 @@ test_new_project_cli_only() {
   assert_file_contains "$dir/Cargo.toml" '"crates/cli"'
   assert_file_not_contains "$dir/Cargo.toml" '"crates/server"'
 
-  assert_file_contains "$dir/flake.nix" '# CRATE:cli:begin'
-  assert_file_not_contains "$dir/flake.nix" '# CRATE:server:begin'
+  assert_flake_crates "$dir" "cli" || return 1
 
   # The publish workflow ships in private spawns too, not just public ones.
   assert_file_exists "$dir/.github/workflows/publish.yml"
@@ -379,8 +408,7 @@ test_new_project_server_only() {
   assert_file_contains "$dir/Cargo.toml" '"crates/server"'
   assert_file_not_contains "$dir/Cargo.toml" '"crates/cli"'
 
-  assert_file_contains "$dir/flake.nix" '# CRATE:server:begin'
-  assert_file_not_contains "$dir/flake.nix" '# CRATE:cli:begin'
+  assert_flake_crates "$dir" "server" || return 1
 
   # A server spawn enables foundation auth (framework-linking), so it carries
   # the apple-frameworks opt-in.
@@ -443,7 +471,7 @@ test_add_server_to_cli_project() {
   assert_dir_exists "$dir/crates/server"
   assert_file_contains "$dir/crates/server/Cargo.toml" 'name = "test-app-server"'
   assert_file_contains "$dir/Cargo.toml" '"crates/server"'
-  assert_file_contains "$dir/flake.nix" '# CRATE:server:begin'
+  assert_flake_crates "$dir" "cli server" || return 1
 
   # Workspace deps for server (axum, tokio) are present.
   assert_file_contains "$dir/Cargo.toml" 'axum'
@@ -485,9 +513,8 @@ test_custom_crate_name() {
   # The cli template does not have a [lib] section, so check the [[bin]] section.
   assert_file_not_contains "$dir/crates/worker/Cargo.toml" 'rust_template'
 
-  # flake.nix has CRATE:worker sentinel (not CRATE:cli duplicated).
-  assert_file_contains "$dir/flake.nix" '# CRATE:worker:begin'
-  assert_file_contains "$dir/flake.nix" '# CRATE:worker:end'
+  # The flake builds the worker beside the cli, under its own key.
+  assert_flake_crates "$dir" "cli worker" || return 1
 
   # Config file lookup uses project name, not crate name.
   if grep -q 'find_config_file' "$dir/crates/worker/src/config.rs" 2> /dev/null; then

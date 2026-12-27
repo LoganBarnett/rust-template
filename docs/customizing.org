@@ -117,33 +117,6 @@ members = [
 rm --recursive --force crates/server
 #+end_src
 
-* Customizing Logging
-
-** Adding Custom Log Fields
-
-Edit ~crates/lib/src/logging.rs~ to add project-specific logging configuration:
-
-#+begin_src rustic :results none :exports code
-pub struct LoggingConfig {
-    pub level: LogLevel,
-    pub format: LogFormat,
-    pub service_name: String,      // Add custom fields
-    pub environment: Environment,  // Add custom fields
-}
-#+end_src
-
-** Adding More Log Formats
-
-#+begin_src rustic :results none :exports code
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum LogFormat {
-    Text,
-    Json,
-    Logfmt,  // Add new format
-}
-#+end_src
-
 * Customizing Configuration
 
 ** Adding Application-Specific Config
@@ -179,29 +152,121 @@ Remember to update:
 - ~from_cli_and_file()~ merge logic
 - Semantic error types if validation fails
 
-* Enabling Nix Package Building
+* Customizing the flake
 
-When you're ready to build Nix packages, uncomment the packages section in
-~flake.nix~:
+~flake.nix~ is one call to ~foundation.lib.mkFlake~.  The foundation builds
+every output.  That covers the packages, the release variants, the flake checks,
+both dev shells, and the service modules.  The crates it builds come from
+~rust-template.json~ and each crate's ~Cargo.toml~, so adding a crate needs no
+flake edit.
+
+A fresh flake passes two arguments:
 
 #+begin_src nix :exports code
-# Remove the # comments from the packages section
-packages = forAllSystems (system: let
-  pkgs = pkgsFor system;
-  # ... rest of the configuration
+outputs = {
+  self,
+  foundation,
+}:
+  foundation.lib.mkFlake {
+    inherit self;
+    name = "my-app";
+  };
 #+end_src
 
-Then build with:
+Every other argument is optional.  Five are hooks, each a function of ~{pkgs,
+system, craneLib}~:
+
+1. ~commonArgs~ returns crane arguments for every build.  Native libraries go
+   here.  Its build inputs and ~env~ also reach both dev shells.
+2. ~variantArgs~ returns crane arguments for one release variant.  The keys are
+   ~musl~, ~gnu~, ~darwin~, ~windows~, and ~windowsMsvc~.
+3. ~devShell~ returns additions to the default dev shell.
+4. ~ciShell~ returns additions to the ~ci~ dev shell.
+5. ~perSystem~ returns extra ~packages~, ~apps~, ~checks~, and ~devShells~.  It
+   also receives the baseline ~packages~.  An entry here wins over the baseline.
+
+Three are not hooks:
+
+1. ~toolchain~ is a function of ~pkgs~ that returns the Rust toolchain.
+2. ~crates~ is a function that adjusts the derived crate map.
+3. ~serviceName~ names the service the eval checks enable.  It defaults to the
+   project name with ~-server~ appended.
+
+This flake links a native library and swaps in a static copy for the musl build:
+
+#+begin_src nix :exports code
+foundation.lib.mkFlake {
+  inherit self;
+  name = "my-app";
+  commonArgs = {pkgs, ...}: {
+    buildInputs = pkgs.lib.optionals pkgs.stdenv.isLinux [pkgs.alsa-lib];
+    nativeBuildInputs = [pkgs.pkg-config];
+  };
+  variantArgs = {pkgs, ...}: {
+    musl.buildInputs = [pkgs.pkgsStatic.alsa-lib];
+  };
+}
+#+end_src
+
+** Overriding an input
+
+The foundation's lock supplies nixpkgs, crane, and the Rust overlay.  ~nix flake
+update foundation~ moves them together.  A project that needs its own nixpkgs
+declares it and points the foundation at it:
+
+#+begin_src nix :exports code
+inputs = {
+  nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  foundation.url = "github:LoganBarnett/rust-template";
+  foundation.inputs.nixpkgs.follows = "nixpkgs";
+};
+#+end_src
+
+A nixpkgs of another release needs a matching nix-darwin.  nix-darwin refuses to
+evaluate against a nixpkgs of a different release, and the service eval check
+then fails.  Declare the matching branch and point the foundation at it too:
+
+#+begin_src nix :exports code
+inputs = {
+  nix-darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-25.11";
+  nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
+  foundation.inputs.nix-darwin.follows = "nix-darwin";
+};
+#+end_src
+
+** Adding top-level outputs
+
+The result is a plain attribute set.  Merge more outputs onto it:
+
+#+begin_src nix :exports code
+foundation.lib.mkFlake {
+  inherit self;
+  name = "my-app";
+}
+// {
+  overlays.default = final: prev: {};
+}
+#+end_src
+
+** Opting out
+
+The helpers ~mkFlake~ calls stay exported under ~foundation.lib~.  A project the
+wrapper cannot express calls them directly.  The ~flake-calls-mk-flake~
+compliance check then reports that project.
+
+** Building packages
+
+Each binary crate is a package under its directory name:
 
 #+begin_src sh :exports code
-# Build specific package
+# Build one crate.
 nix build .#cli
 nix build .#server
 
-# Build all packages
+# Build the whole workspace.
 nix build .#default
 
-# Run directly
+# Run directly.
 nix run .#cli -- --help
 nix run .#server -- --host 0.0.0.0 --port 8080
 #+end_src
@@ -269,11 +334,12 @@ that do not need it.
 Because ~mkGnuPortablePackages~ threads the flake's ~commonArgs~ through to the
 build (the same as the native and musl variants), a library added to a crate's
 ~buildInputs~ for the native build is linked by the portable build too — no
-extra wiring.  Add the dependency once, in the flake's ~commonArgs~ (or the
-crate's package override), and all three variants pick it up.  That reach is why
-a package override holds build logic only: a runtime wrapper around the binary
-would ship in every release variant in place of the executable, so wrap the
-native package at the consumption site in =flake.nix= instead.
+extra wiring.  Add the dependency once, in the ~commonArgs~ argument of
+~foundation.lib.mkFlake~ (or the crate's package override), and all three
+variants pick it up.  That reach is why a package override holds build logic
+only: a runtime wrapper around the binary would ship in every release variant in
+place of the executable, so wrap the native package through the ~perSystem~
+argument instead.
 
 Two caveats specific to the portable build:
 
@@ -356,46 +422,19 @@ can get our full suite run in under an hour.
 The Elm frontend is a package-build input under ~nix build~, not something any
 ~devShell~ provides.
 
-** What the baseline provides
-
-The ~ci~ shell is built by the foundation helper ~mkCiShell~, wired in
-~flake.nix~:
-
-#+begin_src nix :exports code
-ci = foundation.lib.mkCiShell {
-  inherit pkgs system;
-  toolchain = rust;
-};
-#+end_src
-
-~mkCiShell~ seeds the shell with the Rust toolchain, the release CLIs the CI
-jobs invoke, and the formatter stack ~treefmt --ci~ runs.  Five of them are
-overridable arguments:
-
-1. ~toolchain~ is the Rust toolchain CI compiles and lints with.  The call site
-   passes the same ~rust~ the dev shell uses, so local and CI toolchains match.
-2. ~changelogRoller~ is ~changelog-roller~, used by the ~changelog~ and ~abi~
-   jobs and the publish flow.
-3. ~orgFmt~ is ~org-fmt~, the org-mode formatter treefmt runs.
-4. ~semverChecks~ is ~cargo-semver-checks~, the ~abi~ job's crates.io ABI gate.
-5. ~cargoAudit~ is ~cargo-audit~, for local parity with the dependency-bump
-   flow's advisory classification.
-
-The rest of the formatter stack comes from ~foundation.lib.formatters~, the same
-list the default shell takes.  Those formatters and the ~zip~ packer are not
-arguments.
-
 ** Adding tools
 
 Extra release tooling goes in ~buildInputs~.  It is /added/ to the baseline, not
 replacing it:
 
 #+begin_src nix :exports code
-ci = foundation.lib.mkCiShell {
-  inherit pkgs system;
-  toolchain = rust;
-  buildInputs = [pkgs.cosign];
-};
+foundation.lib.mkFlake {
+  inherit self;
+  name = "my-app";
+  ciShell = {pkgs, ...}: {
+    buildInputs = [pkgs.cosign];
+  };
+}
 #+end_src
 
 ** Setting environment variables
@@ -404,9 +443,7 @@ Any attribute that is not a recognised ~mkShell~ input becomes an exported
 environment variable, so CI variables are just extra fields:
 
 #+begin_src nix :exports code
-ci = foundation.lib.mkCiShell {
-  inherit pkgs system;
-  toolchain = rust;
+ciShell = _: {
   CARGO_TERM_COLOR = "always";
 };
 #+end_src
@@ -417,19 +454,17 @@ executes its command.
 
 ** Overriding or dropping a baseline package
 
-Pass your own derivation for ~toolchain~, ~changelogRoller~, or ~semverChecks~
-to swap it:
+Pass your own derivation for ~changelogRoller~ or ~semverChecks~ to swap it:
 
 #+begin_src nix :exports code
-ci = foundation.lib.mkCiShell {
-  inherit pkgs system;
+ciShell = {system, ...}: {
   changelogRoller = myFork.packages.${system}.default;
 };
 #+end_src
 
 There is no dedicated "turn this off" flag: passing ~null~ simply produces a
-broken ~buildInputs~.  To run a genuinely different CI shell, stop calling
-~mkCiShell~ and write your own ~mkShell~ under ~devShells.ci~ — the reusable
+broken ~buildInputs~.  To run a genuinely different CI shell, return your own
+~mkShell~ as ~devShells.ci~ from the ~perSystem~ argument.  The reusable
 workflow only requires that a ~.#ci~ shell exists.
 
 ** The RUST_TEMPLATE_SHELL marker

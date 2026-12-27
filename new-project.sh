@@ -115,6 +115,15 @@ rm -rf "$OUTPUT/target"
 # Step 2: Global name substitution on skeleton files.
 PROJECT_NAME_UNDERSCORE="${PROJECT_NAME//-/_}"
 
+# Spawn pass: rust-template-spawn becomes the project name.  The template
+# spells the project's name this way where a bare rust-template would also
+# name the foundation.  It runs before the hyphen pass, which would leave
+# "<project>-spawn" behind.
+grep --recursive --files-with-matches 'rust-template-spawn' "$OUTPUT" 2> /dev/null |
+  while IFS= read -r f; do
+    sed_inplace "s/rust-template-spawn/$PROJECT_NAME/g" "$f"
+  done || true
+
 # Hyphen pass: rust-template → project name.  flake.lock is skipped because
 # its only rust-template is the foundation input's repository.  Nix discards
 # the pin of an input whose repository no longer matches flake.nix.
@@ -139,8 +148,8 @@ done || true
 # Restore rust-template.json manifest references mangled by the global
 # substitution.  Unlike other rust-template names, the manifest keeps its
 # literal filename in every spawn (the reusable release workflow reads a fixed
-# rust-template.json, and the emitted flake.nix reads the same file for the
-# windows-msvc flag), so any <project>.json the substitution produced from it is
+# rust-template.json, and foundation.lib.mkFlake reads the same file for the
+# crate map and its flags), so any <project>.json the substitution produced is
 # put back.  The template has no legitimate <project>.json of its own, so this
 # is unambiguous.
 grep -rl "${PROJECT_NAME}\.json" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
@@ -149,8 +158,8 @@ done || true
 
 # Substitute the placeholder description if one was provided.
 if [[ -n "$DESCRIPTION" ]]; then
-  grep -rl 'Rust Template - Best-in-class Rust project setup' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
-    sed_inplace "s/Rust Template - Best-in-class Rust project setup/$DESCRIPTION/g" "$f"
+  grep -rl 'Rust Template Spawn - Best-in-class Rust project setup' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
+    sed_inplace "s/Rust Template Spawn - Best-in-class Rust project setup/$DESCRIPTION/g" "$f"
   done || true
 fi
 
@@ -171,11 +180,12 @@ grep -rl "LoganBarnett/${PROJECT_NAME}" "$OUTPUT" 2> /dev/null |
 # § "Compliance process").
 TEMPLATE_HASH="$(git -C "$SCRIPT_DIR" rev-parse HEAD 2> /dev/null || echo "unknown")"
 # `apple-frameworks` is the opt-in that wires the Apple SDK into the darwin
-# cross-build (via foundation.lib.pkgsUnfreeFor in the emitted flake).  It is
-# seeded false here and flipped true by crate-add.sh when a server crate is
-# added — whose foundation `auth` feature links the macOS Security /
-# SystemConfiguration / CoreFoundation frameworks — so the flag tracks framework
-# linking whether the server is in the initial crate set or added later.
+# cross-build (foundation.lib.mkFlake reads it from this file).  It is seeded
+# false here and flipped true by crate-add.sh when a server crate is added.
+# This is flipped when the foundation `auth` feature links the macOS Security /
+# SystemConfiguration / CoreFoundation frameworks.  Thus the flag tracks
+# framework linking whether the server is in the initial crate set or added
+# later.
 cat > "$OUTPUT/rust-template.json" << EOF
 {
   "template_sync_hashes": ["$TEMPLATE_HASH"],

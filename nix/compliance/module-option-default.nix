@@ -41,9 +41,8 @@
   expected,
 }: let
   flake = builtins.getFlake ("path:" + spawn);
-  # The spawn's own nixpkgs, so the module is evaluated against the lib it was
-  # written for rather than whatever the checker happens to have pinned.
-  lib = flake.inputs.nixpkgs.lib;
+  nixpkgs = flake.inputs.foundation.inputs.nixpkgs;
+  lib = nixpkgs.lib;
   modulePath = lib.splitString "." module;
   optionPath = lib.splitString "." option;
 in
@@ -60,7 +59,7 @@ in
         {_module.check = false;}
       ];
       specialArgs = {
-        pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
+        pkgs = nixpkgs.legacyPackages.${builtins.currentSystem};
       };
     };
     services = evaluated.options.services or {};
