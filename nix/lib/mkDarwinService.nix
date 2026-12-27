@@ -23,10 +23,57 @@
 }: {
   config,
   lib,
+  options,
   pkgs,
   ...
 }: let
   cfg = config.services.${name};
+
+  # nix-darwin needs a static id and cannot allocate one, so the default comes
+  # from the service name.  The range is an arbitrary choice between two
+  # bounds.  Login accounts start at 501 and nix-darwin's own daemons hold 530
+  # to 533.  Directory accounts usually start at 1000.
+  idRangeStart = 600;
+  idRangeSize = 400;
+  derivedId =
+    idRangeStart
+    + lib.mod
+    # Seven hex digits are an arbitrary width.  They spread names evenly over
+    # the range and stay far inside a Nix integer.
+    (lib.fromHexString
+      (builtins.substring 0 7 (builtins.hashString "sha256" name)))
+    idRangeSize;
+
+  # A collision is only a mistake while the id is still the default.  An id the
+  # host set is the host's choice, so it is never reported.
+  idAssertion = {
+    field,
+    own,
+    managed,
+    accounts,
+  }: let
+    isDefault =
+      options.services.${name}.${field}.highestPrio
+      == (lib.mkOptionDefault null).priority;
+    # nix-darwin reads an id only from an account it manages.  Any other
+    # account may have none.
+    holders = lib.pipe accounts [
+      lib.attrValues
+      (lib.filter (account:
+        lib.elem account.name managed
+        && account.name != own
+        && account.${field} == cfg.${field}))
+      (map (account: account.name))
+    ];
+    id = toString cfg.${field};
+    heldBy = lib.concatStringsSep ", " holders;
+  in {
+    assertion = !isDefault || holders == [];
+    message = ''
+      services.${name}: the default ${field} ${id} is also held by ${heldBy}.
+      Set services.${name}.${field} to an id no other account on this host uses.
+    '';
+  };
 
   # Env-var prefix derived from the service name, matching the Rust
   # MergeConfig macro's derivation: lowercase, with hyphens turned into
@@ -120,22 +167,25 @@ in {
 
       uid = lib.mkOption {
         type = lib.types.int;
-        default = 401;
+        default = derivedId;
+        defaultText =
+          lib.literalMD "an id in 600-999 derived from the service name";
         description = ''
-          UID for the service user.  nix-darwin requires a static UID
-          for user creation.  The default (401) sits above macOS
-          Sequoia's claimed 300-304 range and below the 501
-          normal-user boundary.
+          UID for the service user.  nix-darwin cannot allocate one, so the
+          default is derived from the service name.  It falls in 600-999.  That
+          is above the login accounts and below where directory accounts
+          usually begin.  Two names can derive the same id.  The module then
+          fails evaluation and names both accounts.  Set this option on one of
+          them to resolve it.
         '';
       };
 
       gid = lib.mkOption {
         type = lib.types.int;
-        default = 401;
+        default = cfg.uid;
+        defaultText = lib.literalExpression "config.services.${name}.uid";
         description = ''
-          GID for the service group.  nix-darwin requires a static GID
-          for group creation.  The default (401) mirrors the UID
-          choice.
+          GID for the service group.  It follows the UID unless set.
         '';
       };
 
@@ -216,6 +266,18 @@ in {
           that address.
         '';
       }
+      (idAssertion {
+        field = "uid";
+        own = cfg.user;
+        managed = config.users.knownUsers;
+        accounts = config.users.users;
+      })
+      (idAssertion {
+        field = "gid";
+        own = cfg.group;
+        managed = config.users.knownGroups;
+        accounts = config.users.groups;
+      })
     ];
 
     users.users.${cfg.user} = {

@@ -451,6 +451,9 @@
               foundation = self;
             };
           };
+          darwinServiceIds = import ./nix/lib/darwinServiceIdsCheck.nix {
+            inherit pkgs nix-darwin self;
+          };
           nixosServiceEvaluates = mkNixosServiceEvalCheck {
             inherit pkgs nixpkgs;
             name = "rust-template-server";

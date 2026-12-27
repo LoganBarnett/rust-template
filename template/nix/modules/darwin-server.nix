@@ -47,6 +47,15 @@
 #     enable = true;
 #     healthCheck.url = "http://127.0.0.1:3000/healthz";
 #   };
+#
+# The account ids are derived from the service name.  A host whose account
+# already exists under another id pins them:
+#
+#   services.rust-template-server = {
+#     enable = true;
+#     uid = 401;
+#     gid = 401;
+#   };
 {
   self,
   foundation,
