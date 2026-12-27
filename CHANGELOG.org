@@ -59,12 +59,14 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
-1. A fresh spawn's flake evaluates without ~nix flake update foundation~ because
-   each release now re-locks the template's ~flake.lock~ to the foundation it
-   ships.
 ** Breaking
 ** Maintenance
 ** Security
+* v0.156.0
+** Fixes
+1. A fresh spawn's flake evaluates without ~nix flake update foundation~ because
+   each release now re-locks the template's ~flake.lock~ to the foundation it
+   ships.
 * v0.155.0
 ** Added
 1. The template repo's test scripts live under ~scripts/~.  No action needed.
