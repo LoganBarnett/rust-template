@@ -2,8 +2,9 @@
 # test-merge-when-green.sh covers every branch.
 #
 # An approval is a maintainer's comment with a line that is exactly the marker.
-# It approves the head commit at the time it was written.  The newest
-# pull_request CI run dates the last push.  Every push starts one.
+# It approves the head commit at the time it was written.  The head branch's
+# activity dates the push that made a commit the head.  The CI run only says
+# whether that commit is green.
 
 def trimmed: gsub("^\\s+|\\s+$"; "");
 def at: fromdateiso8601;
@@ -21,6 +22,13 @@ def commits: if . == 1 then "1 commit" else "\(.) commits" end;
     | sort_by(.created_at | at)
     | last
   ) as $build
+| (
+    .head_activity
+    # A force-push can return the head to an earlier commit.  The newest entry
+    # dates the head.
+    | map(select(.after == $pr.head_sha))
+    | max_by(.timestamp | at)
+  ) as $pushed
 | [
     .comments[]
     | select(.body | split("\n") | any(trimmed == $marker))
@@ -32,15 +40,31 @@ def commits: if . == 1 then "1 commit" else "\(.) commits" end;
       {verdict: "ignore"}
     elif ($approvals | length) == 0 then
       {verdict: "ignore"}
+    elif $pushed == null then
+      {
+        verdict: "undated",
+        message: (
+          "GitHub has no record of when `\($sha)` became the head, so no "
+          + "`\($marker)` can be matched to it.  Push again or merge by hand."
+        )
+      }
+    # Both times are whole seconds.  A tie is stale, so a push in the same
+    # second cannot ride on the approval.
+    elif $approvals | all((.created_at | at) <= ($pushed.timestamp | at)) then
+      {
+        verdict: "stale",
+        message: (
+          "That `\($marker)` was not written after `\($sha)` was pushed.  "
+          + "Comment `\($marker)` again."
+        )
+      }
     elif $build == null or $build.head_sha != $pr.head_sha then
       {
         verdict: "unbuilt",
-        message: "No CI run has started for `\($sha)` yet.  Comment `\($marker)` again once it has."
-      }
-    elif $approvals | all((.created_at | at) <= ($build.created_at | at)) then
-      {
-        verdict: "stale",
-        message: "That `\($marker)` is older than the CI run for `\($sha)`.  Comment `\($marker)` again."
+        message: (
+          "No CI run has started for `\($sha)` yet.  "
+          + "This will merge once one passes."
+        )
       }
     elif $build.status != "completed" then
       {
@@ -65,9 +89,12 @@ def commits: if . == 1 then "1 commit" else "\(.) commits" end;
     verdict: $outcome.verdict,
     message: ($outcome.message // ""),
     # A maintainer who just asked always gets an answer.  A branch that fell
-    # behind is reported on either trigger.  Nothing else would say why the
-    # pull request is still open.
-    notify: ($outcome.message != null and ($asked or $outcome.verdict == "behind")),
+    # behind and a head with no push on record are reported on either trigger.
+    # Nothing else would say why the pull request is still open.
+    notify: (
+      $outcome.message != null
+      and ($asked or ($outcome.verdict | IN("behind", "undated")))
+    ),
     pr_number: $pr.number,
     head_sha: $pr.head_sha,
     base_ref: $pr.base_ref

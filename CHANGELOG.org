@@ -59,6 +59,8 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+1. A ~/merge~ comment written right after a push, or right after a pull request
+   opens, is no longer called stale.
 ** Breaking
 ** Maintenance
 ** Security

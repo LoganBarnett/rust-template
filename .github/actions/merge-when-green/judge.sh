@@ -29,7 +29,13 @@ gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '{
 }' > "$facts/pr.json"
 head_ref=$(jq --raw-output '.head_ref' "$facts/pr.json")
 head_sha=$(jq --raw-output '.head_sha' "$facts/pr.json")
+head_repo=$(jq --raw-output '.head_repo' "$facts/pr.json")
 base_ref=$(jq --raw-output '.base_ref' "$facts/pr.json")
+
+# A fork's pushes are recorded in the fork, not in the base repository.
+gh api --method GET "repos/$head_repo/activity" \
+  --raw-field ref="refs/heads/$head_ref" \
+  --jq '[.[] | {after, timestamp}]' > "$facts/activity.json"
 
 gh api --method GET "repos/$REPO/actions/workflows/$CI_WORKFLOW/runs" \
   --raw-field event=pull_request \
@@ -68,6 +74,7 @@ jq --null-input \
   --arg comment_id "$COMMENT_ID" \
   --argjson behind_by "$behind_by" \
   --slurpfile pr "$facts/pr.json" \
+  --slurpfile activity "$facts/activity.json" \
   --slurpfile runs "$facts/runs.json" \
   --slurpfile comments "$facts/comments.json" \
   --slurpfile permissions "$facts/permissions.json" \
@@ -75,6 +82,7 @@ jq --null-input \
     marker: $marker,
     trigger_comment_id: ($comment_id | tonumber? // null),
     pr: $pr[0],
+    head_activity: $activity[0],
     runs: $runs[0],
     comments: $comments[0],
     permissions: $permissions[0],
