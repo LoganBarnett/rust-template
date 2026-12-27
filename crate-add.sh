@@ -156,45 +156,14 @@ done || true
 sed_inplace "/# CRATE_MEMBERS/i\\
     \"crates/${CRATE_NAME}\"," "$PROJECT_DIR/Cargo.toml"
 
-# Step 6: For binary crates, insert a sentinel-marked block into flake.nix.
-if [[ "$CRATE_TYPE" != "lib" ]]; then
-  # Determine the description based on the type.
-  case "$CRATE_TYPE" in
-    cli) crate_description="CLI application" ;;
-    server) crate_description="Server process" ;;
-  esac
-
-  # Sniff the sentinel's leading whitespace from the template's flake.nix so the
-  # inserted block matches the surrounding indentation regardless of how the
-  # template happens to be structured.  This insulates the script from future
-  # template refactors that move the sentinel to a different nesting depth.  The
-  # inserted block must be alejandra-clean so spawned projects pass `treefmt
-  # --ci` out of the box.  The formatter-coverage test in test-formatters.sh
-  # enforces this.
-  sentinel_indent=$(awk '/# CRATE_ENTRIES/ {
-        match($0, /^[ \t]*/);
-        print substr($0, 1, RLENGTH);
-        exit;
-    }' "$PROJECT_DIR/flake.nix")
-  inner_indent="${sentinel_indent}  "
-
-  sed_inplace "/# CRATE_ENTRIES/i\\
-${sentinel_indent}# CRATE:${CRATE_NAME}:begin\\
-${sentinel_indent}${CRATE_NAME} = {\\
-${inner_indent}name = \"${PROJECT_NAME}-${CRATE_NAME}\";\\
-${inner_indent}binary = \"${PROJECT_NAME}-${CRATE_NAME}\";\\
-${inner_indent}description = \"${crate_description}\";\\
-${sentinel_indent}};\\
-${sentinel_indent}# CRATE:${CRATE_NAME}:end" "$PROJECT_DIR/flake.nix"
-fi
-
-# Step 7: Record the crate in rust-template.json's workspace inventory.  Every
+# Step 6: Record the crate in rust-template.json's workspace inventory.  Every
 # member gets an entry.  The release-binary flag is true for the binary
 # archetypes, cli and server, and false for libs.  The type field names the
 # archetype role.  The compliance checker reads it to follow a role crate under
 # a custom name.  Its provenance-schema check asserts every member is listed
 # with a type.  The release-binary workflow reads this inventory to decide what
-# to build.
+# to build.  The flake reads it too.  foundation.lib.mkFlake builds every
+# workspace whose type is not lib, so no crate is spliced into flake.nix.
 if [[ "$CRATE_TYPE" == "lib" ]]; then
   release_binary=false
 else
@@ -234,7 +203,7 @@ fi
 # failure in any member of an `&&` list but the last.
 mv "$provenance.tmp" "$provenance"
 
-# Step 8: Merge workspace dependencies from workspace-deps.toml.  An entry
+# Step 7: Merge workspace dependencies from workspace-deps.toml.  An entry
 # spans several lines once taplo expands its features array, so the file is
 # read one entry at a time rather than one line at a time.
 deps_file="$TEMPLATE_DIR/crates/$CRATE_TYPE/workspace-deps.toml"

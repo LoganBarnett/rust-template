@@ -313,8 +313,8 @@ See [[file:docs/systemd.org][docs/systemd.org]] for the full pattern and how to 
 A release builds your binary crates for the mainstream targets and attaches them
 to the GitHub release.  The macOS binaries are *cross-compiled on Linux* (via
 zig) rather than on a macOS runner, so a release never waits on scarce macOS CI
-capacity.  This is automatic — ~mkDarwinCrossPackages~ is already wired into
-~flake.nix~ and needs no configuration.
+capacity.  This is automatic.  ~foundation.lib.mkFlake~ wires
+~mkDarwinCrossPackages~ in, and it needs no configuration.
 
 Each Linux target ships two variants, both automatic and both runnable off the
 Nix store.  The =-musl= variant is fully static with no runtime library
@@ -362,10 +362,10 @@ Windows binaries are built too, for both =x86_64= and =aarch64=, and are also
 ~*-pc-windows-gnullvm~ triples, so each result is a native Windows PE that runs
 on a stock Windows install with *no Cygwin/MSYS2 layer*; a pure-Rust binary
 depends only on the operating system's Universal CRT (present on Windows 10 and
-later).  This is automatic — ~mkWindowsCrossPackages~ is already wired into
-~flake.nix~ and needs no configuration.  The toolchain (~llvm-mingw~) is a
-prebuilt fixed-output fetch, so nothing Microsoft-licensed is downloaded and no
-Docker image is involved.
+later).  This is automatic.  ~foundation.lib.mkFlake~ wires
+~mkWindowsCrossPackages~ in, and it needs no configuration.  The toolchain
+(~llvm-mingw~) is a prebuilt fixed-output fetch, so nothing Microsoft-licensed
+is downloaded and no Docker image is involved.
 
 Unlike the darwin cross build (which only runs on ~x86_64-linux~), the Windows
 build runs on every host in ~foundation.lib.systemsSupportedForDevelopment~.
@@ -373,9 +373,9 @@ build runs on every host in ~foundation.lib.systemsSupportedForDevelopment~.
 there as readily as in CI.  Two constraints are worth knowing:
 
 1. The toolchain must be Rust 1.91 or newer.  That is the floor at which the
-   aarch64 gnullvm standard library became available.  The pinned
-   ~rust-bin.stable.latest~ in the emitted ~flake.nix~ satisfies this, so this
-   only matters if you pin an older toolchain.
+   aarch64 gnullvm standard library became available.  The default toolchain of
+   ~foundation.lib.mkFlake~ satisfies this, so this only matters if you pass an
+   older one.
 2. CI verifies the *x86_64* binary by running it under ~wine~ in the
    ~windowsSmoke~ flake check, gated to ~x86_64-linux~.  The *aarch64* binary is
    build-verified only.  No arm64-Windows runner exists, and ~wine~ cannot

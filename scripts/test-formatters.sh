@@ -137,7 +137,7 @@ echo "Spawning test project at $SPAWN ..."
   > /dev/null
 
 # Point the spawn's foundation at this checkout before any flake evaluation.
-# The emitted flake calls foundation library functions (e.g. mkMuslPackages)
+# The emitted flake calls foundation library functions (e.g. mkFlake)
 # that exist on the branch under test but not on published main, so a spawn left
 # at the github URL fails to evaluate `.#packages` against the older lib.
 localize_foundation "$SPAWN"

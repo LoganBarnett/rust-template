@@ -5,8 +5,8 @@
 # an application whose `elm.json` names another version.  The layout the
 # frontend derivation builds and the `elm.json` it builds from must therefore
 # both name `pkgs.elmPackages.elm.version`.  The expected version comes from
-# the spawn's own nixpkgs, so the check follows the pin instead of carrying a
-# literal that moves with it.
+# the nixpkgs the spawn builds with, so the check follows the pin instead of
+# carrying a literal that moves with it.
 #
 # Invoked as:
 #
@@ -28,10 +28,11 @@
   package,
 }: let
   flake = builtins.getFlake ("path:" + spawn);
+  nixpkgs = flake.inputs.foundation.inputs.nixpkgs;
   system = builtins.currentSystem;
   # Plain nixpkgs for the checker's system.  The spawn's own `pkgs` adds
   # overlays, and none of them touches the Elm compiler.
-  pkgs = flake.inputs.nixpkgs.legacyPackages.${system};
+  pkgs = nixpkgs.legacyPackages.${system};
   compiler = pkgs.elmPackages.elm.version;
   packages = flake.packages.${system} or {};
   attr = "packages.${system}.${package}";

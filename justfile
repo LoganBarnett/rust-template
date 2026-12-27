@@ -10,11 +10,10 @@ test: test-integration test-formatters ci-test test-merge-when-green \
 
 # Crate-add and project-emission integration tests.
 #
-# Emits projects into temporary directories and asserts on file
-# layout, sentinel markers, name substitution, and (when nix is
-# available) flake-evaluation cleanliness.  The flake-eval check
-# catches API drift between the template's emitted flake.nix and
-# the foundation library it depends on.
+# Emits projects into temporary directories and asserts on file layout, name
+# substitution, the crates the flake builds, and (when nix is available)
+# flake-evaluation cleanliness.  The flake-eval check catches API drift between
+# the template's emitted flake.nix and the foundation library it depends on.
 test-integration:
   ./scripts/test-crate-add.sh
 

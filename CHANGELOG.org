@@ -58,8 +58,24 @@ outcome:
 
 * Upcoming
 ** Added
+1. A spawn's ~flake.nix~ can be one call to ~foundation.lib.mkFlake~, which
+   builds every output and reads the crates from ~rust-template.json~.
+2. Compliance no longer asks for ~crates/lib/src/logging.rs~, so a spawn can
+   delete it and import ~rust_template_foundation::logging~ directly.
 ** Fixes
 ** Breaking
+1. The new ~flake-calls-mk-flake~ compliance check fails a spawn whose
+   ~flake.nix~ wires the foundation helpers by hand.  Replace its outputs with
+   one ~foundation.lib.mkFlake~ call and drop every input but ~foundation~.
+   Pass the project's own name as ~name~.  The template's ~rust-template-spawn~
+   is a placeholder.  Move native dependencies into the ~commonArgs~ argument.
+   Then run ~nix flake update foundation~, since a plain ~nix flake lock~ leaves
+   nixpkgs off the foundation's pin.  ~docs/customizing.org~ covers the
+   arguments.
+2. ~crate-add.sh~ no longer edits ~flake.nix~.  A spawn needs to move to
+   ~foundation.lib.mkFlake~.
+3. The "Release binaries" section of ~CONTRIBUTING.org~ changed in three
+   sentences.  Copy that section from the template again.
 ** Maintenance
 ** Security
 * v0.159.0

@@ -20,7 +20,8 @@
   module,
 }: let
   flake = builtins.getFlake ("path:" + spawn);
-  lib = flake.inputs.nixpkgs.lib;
+  nixpkgs = flake.inputs.foundation.inputs.nixpkgs;
+  lib = nixpkgs.lib;
   modulePath = lib.splitString "." module;
   nix-darwin = flake.inputs.foundation.inputs.nix-darwin or null;
 in
@@ -32,7 +33,7 @@ in
     serviceModule = lib.getAttrFromPath modulePath flake;
     name = import ./service-name.nix {
       inherit lib;
-      pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
+      pkgs = nixpkgs.legacyPackages.${builtins.currentSystem};
       module = serviceModule;
     };
   in

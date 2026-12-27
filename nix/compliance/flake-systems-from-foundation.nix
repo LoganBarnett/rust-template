@@ -27,7 +27,8 @@
   output,
 }: let
   flake = builtins.getFlake ("path:" + spawn);
-  lib = flake.inputs.nixpkgs.lib;
+  nixpkgs = flake.inputs.foundation.inputs.nixpkgs;
+  lib = nixpkgs.lib;
   outputPath = lib.splitString "." output;
   supported = flake.inputs.foundation.lib.systemsSupportedForDevelopment or null;
   shown = lib.concatStringsSep ", ";

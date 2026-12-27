@@ -317,8 +317,8 @@ Public library published to crates.io:
    source files, and documentation).
 3. If a description is provided, substitutes the placeholder description in
    project metadata.
-4. Removes any binary crate directories not listed in =--crates= and scrubs
-   their entries from =Cargo.toml= and =flake.nix=.
+4. Adds the lib crate and each binary crate named in =--crates=.  Each lands in
+   =Cargo.toml= and =rust-template.json=.
 5. If =--public= is given, sets the lib crate's =publish= list to crates.io.
    Otherwise the list stays empty.  CI, branch protection, publish, and the
    dependency-bump workflow are emitted either way.
@@ -467,10 +467,10 @@ types, integration tests, a Nix dev shell, and optional server scaffolding
    checks.
 3. Delete the crate directory with ~rm -rf crates/${crate}~.
 
-* Enabling Nix package builds
+* Building Nix packages
 
-The ~packages~ section in ~flake.nix~ is commented out by default.  Uncomment it
-when you want ~nix build .#cli~ and friends to work.  Then:
+A spawn's ~flake.nix~ is one call to ~foundation.lib.mkFlake~.  It builds each
+binary crate as a package under its directory name:
 
 #+begin_src sh :exports code
 nix build .#cli
@@ -509,26 +509,7 @@ steps assume the names are already correct.
 
 - ~Cargo.toml~ :: Update ~[workspace.package]~ metadata (authors, license,
   repository).
-- ~README.org~ :: Replace this file's content with a README that describes the
-  /new/ project.
-- ~crates/*/src/main.rs~ :: Replace the placeholder business logic (~run()~
-  function in the CLI, route handlers in the server crate) with the actual
-  application.
-- ~crates/*/src/config.rs~ :: Add application-specific configuration fields to
-  ~CliRaw~, ~ConfigFileRaw~, and ~Config~; add semantic error variants for any
-  new validation that can fail.
 - ~config.example.toml~ :: Update with any new configuration keys.
-
-** What to keep unchanged
-
-- ~rustfmt.toml~ — formatting rules apply to all derived projects.
-- ~crates/lib/src/logging.rs~ — the logging infrastructure is reusable as-is.
-- ~flake.nix~ ~devPackages~ and ~devShells~ — keep the Nix shell intact.
-- ~.cargo-husky/~ — keep the pre-commit hook.
-** What to remove
-
-- ~docs/getting-started.org~ and ~docs/customizing.org~ — these are template
-  meta-docs, not relevant once the template is applied.
 
 ** Verification
 

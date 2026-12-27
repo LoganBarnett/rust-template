@@ -20,7 +20,7 @@
 }: let
   flake = builtins.getFlake ("path:" + spawn);
   modulePath = lib.splitString "." module;
-  nixpkgs = flake.inputs.nixpkgs;
+  nixpkgs = flake.inputs.foundation.inputs.nixpkgs;
   lib = nixpkgs.lib;
 in
   if !(lib.hasAttrByPath modulePath flake)
