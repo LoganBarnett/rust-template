@@ -280,9 +280,12 @@ test_new_project_default() {
   # No rust-template literals remain, except: the foundation crate
   # (rust-template-foundation), any `<owner>/rust-template` git/flake/file
   # reference (owner-agnostic so forks are not penalised, matching the
-  # no-stale-rust-template-literals compliance check), and the
-  # rust-template.json manifest, which keeps its literal filename in a spawn.
-  assert_no_occurrence "$dir" "rust-template" "rust-template-foundation\|/rust-template\|rust-template\.json"
+  # no-stale-rust-template-literals compliance check), the
+  # rust-template.json manifest, which keeps its literal filename in a spawn,
+  # and the foundation input's repository in flake.lock.
+  local allowed='rust-template-foundation\|/rust-template\|rust-template\.json'
+  allowed+='\|"repo": "rust-template"'
+  assert_no_occurrence "$dir" "rust-template" "$allowed"
 
   # Package names match test-app-{cli,server,lib}.
   assert_file_contains "$dir/crates/cli/Cargo.toml" 'name = "test-app-cli"'
@@ -540,6 +543,13 @@ test_foundation_refs_preserved() {
 
   # The mangled form (test-app-foundation) should NOT appear anywhere.
   assert_no_occurrence "$dir" "test-app-foundation"
+
+  # The lock names no project, so it arrives byte for byte.  Nix discards the
+  # foundation pin of a lock whose repository was renamed.
+  if ! cmp --silent "$SCRIPT_DIR/template/flake.lock" "$dir/flake.lock"; then
+    echo "  assertion failed: flake.lock differs from the template's" >&2
+    return 1
+  fi
 }
 
 # Build the compliance checker once so each emission test can run it against

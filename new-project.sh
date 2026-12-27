@@ -115,10 +115,13 @@ rm -rf "$OUTPUT/target"
 # Step 2: Global name substitution on skeleton files.
 PROJECT_NAME_UNDERSCORE="${PROJECT_NAME//-/_}"
 
-# Hyphen pass: rust-template → project name.
-grep -rl 'rust-template' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/rust-template/$PROJECT_NAME/g" "$f"
-done || true
+# Hyphen pass: rust-template → project name.  flake.lock is skipped because
+# its only rust-template is the foundation input's repository.  Nix discards
+# the pin of an input whose repository no longer matches flake.nix.
+grep -rl --exclude=flake.lock 'rust-template' "$OUTPUT" 2> /dev/null |
+  while IFS= read -r f; do
+    sed_inplace "s/rust-template/$PROJECT_NAME/g" "$f"
+  done || true
 
 # Underscore pass: rust_template → project name underscore form.
 grep -rl 'rust_template' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do

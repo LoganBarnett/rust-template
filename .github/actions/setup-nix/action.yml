@@ -53,9 +53,16 @@ runs:
     # No `purge` — it needs `actions: write` in every consumer, and GitHub's
     # own 10 GB LRU eviction retires stale keys, so omitting it keeps this
     # action drop-in for spawned projects.
+    #
+    # rust-template's `template/flake.lock` is left out of the key.  Every
+    # release re-locks it, and a key that moved with it would save a fresh
+    # store per release.  It locks the flake a spawn copies, so no job here
+    # builds from it.
     - uses: nix-community/cache-nix-action@v7
       with:
-        primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+        primary-key: >-
+          nix-${{ runner.os }}-${{ runner.arch }}-${{
+          hashFiles('**/*.nix', '**/flake.lock', '!template/flake.lock') }}
         restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-
         gc-max-store-size-linux: 5G
         save: ${{ inputs.save-store }}

@@ -29,3 +29,6 @@ jobs:
     # template-level change applies on the very next merge, the same
     # contract spawned projects get.
     uses: ./.github/workflows/reusable-publish.yml
+    with:
+      # The template's flake is the one a spawn copies.
+      foundation-relock-dir: template
