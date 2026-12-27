@@ -59,7 +59,13 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+1. Two services built on ~mkDarwinService~ can share one Mac.
 ** Breaking
+1. The darwin service's default ~uid~ and ~gid~ now derive from the service name
+   instead of 401.  On a host already running the service, set
+   ~services.<name>.uid~ and ~services.<name>.gid~ to 401 to keep its account.
+   Otherwise nix-darwin warns of an unexpected uid on every activation and
+   leaves the account alone.
 ** Maintenance
 ** Security
 * v0.156.0
