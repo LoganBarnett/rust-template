@@ -33,7 +33,8 @@ inputs:
     required: true
   github-token:
     description: >-
-      A token that can read the pull request, its comments, and the CI runs.
+      A token that can read the pull request, its comments, the CI runs, and
+      the head branch's activity.
     required: true
 
 outputs:

@@ -13,8 +13,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERDICT="$SCRIPT_DIR/.github/actions/merge-when-green/verdict.jq"
 
-# A maintainer approved commit aaaaaaa five minutes into its build, the build
-# passed, and the branch is up to date.
+# Commit aaaaaaa was pushed a minute before its build was created.  A maintainer
+# approved it five minutes into the build, the build passed, and the branch is
+# up to date.
 BASELINE='{
   "marker": "/merge",
   "trigger_comment_id": null,
@@ -25,6 +26,9 @@ BASELINE='{
     "head_repo": "owner/repo",
     "base_ref": "main"
   },
+  "head_activity": [
+    {"after": "aaaaaaa1", "timestamp": "2026-10-01T09:59:00Z"}
+  ],
   "runs": [
     {
       "id": 1,
@@ -46,6 +50,16 @@ BASELINE='{
   "permissions": {"logan": "admin"},
   "behind_by": 0
 }'
+
+# A push made ccccccc3 the head fourteen minutes after the approval.
+PUSHED='.pr.head_sha = "ccccccc3"
+  | .head_activity += [{after: "ccccccc3", timestamp: "2026-10-01T10:19:00Z"}]'
+
+# The build for ccccccc3 was created a minute after the push, and it passed.
+BUILT='.runs += [{
+    id: 3, head_sha: "ccccccc3", status: "completed", conclusion: "success",
+    created_at: "2026-10-01T10:20:00Z", head_repository: "owner/repo"
+  }]'
 
 fail=0
 
@@ -79,16 +93,29 @@ expect "a newer run on a fork's same-named branch is not this build" \
     id: 2, head_sha: "bbbbbbb2", status: "in_progress", conclusion: null,
     created_at: "2026-10-01T10:30:00Z", head_repository: "mallory/repo"
   }]'
+expect "approved between the push and the run's creation" merge false \
+  '.comments[0].created_at = "2026-10-01T09:59:30Z"'
+expect "approved in the second the run was created" merge false \
+  '.comments[0].created_at = "2026-10-01T10:00:00Z"'
+expect "a second approval after the push covers the new head" merge false \
+  "$PUSHED | $BUILT"'
+  | .comments += [{
+    id: 51, body: "/merge", created_at: "2026-10-01T10:19:30Z",
+    user: {login: "logan"}
+  }]'
 
 echo "== stale approvals =="
-expect "push after the approval" stale false \
-  '.pr.head_sha = "ccccccc3"
-  | .runs += [{
-    id: 3, head_sha: "ccccccc3", status: "completed", conclusion: "success",
-    created_at: "2026-10-01T10:20:00Z", head_repository: "owner/repo"
-  }]'
+expect "push after the approval" stale false "$PUSHED | $BUILT"
+expect "push after the approval, and no build has started" stale false \
+  "$PUSHED"
+expect "push after the approval, and the maintainer who just asked is told" \
+  stale true "$PUSHED | .trigger_comment_id = 50"
 expect "force-push back to a commit that was already building" stale false \
-  '.runs += [
+  '.head_activity += [
+    {after: "bbbbbbb2", timestamp: "2026-10-01T10:01:50Z"},
+    {after: "aaaaaaa1", timestamp: "2026-10-01T10:09:50Z"}
+  ]
+  | .runs += [
     {
       id: 4, head_sha: "bbbbbbb2", status: "completed", conclusion: "success",
       created_at: "2026-10-01T10:02:00Z", head_repository: "owner/repo"
@@ -98,12 +125,8 @@ expect "force-push back to a commit that was already building" stale false \
       created_at: "2026-10-01T10:10:00Z", head_repository: "owner/repo"
     }
   ]'
-expect "approval written before the build started" stale false \
+expect "approval in the same second as the push" stale false \
   '.comments[0].created_at = "2026-10-01T09:59:00Z"'
-expect "head moved and no build has started" unbuilt false \
-  '.pr.head_sha = "ddddddd4"'
-expect "head moved, and the maintainer who just asked is told" unbuilt true \
-  '.pr.head_sha = "ddddddd4" | .trigger_comment_id = 50'
 
 echo "== not an approval =="
 expect "commenter with read access" ignore false \
@@ -116,6 +139,13 @@ expect "closed pull request" ignore false \
   '.pr.state = "closed"'
 
 echo "== approved, not mergeable =="
+expect "no activity names the head" undated true \
+  '.head_activity[0].after = "bbbbbbb2"'
+expect "no build has started" unbuilt false \
+  '.runs = []'
+expect "no build has started, and the maintainer who just asked is told" \
+  unbuilt true \
+  '.runs = [] | .trigger_comment_id = 50'
 expect "build still running" armed false \
   '.runs[0].status = "in_progress" | .runs[0].conclusion = null'
 expect "build still running, and the maintainer who just asked is told" \
