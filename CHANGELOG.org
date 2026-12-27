@@ -59,14 +59,17 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.158.0
+** Fixes
 1. Scheduled dependency bumps land again in a repository whose workflows pin a
    versioned Ubuntu runner.
 ** Breaking
 1. The ~dependency-bump~ tool no longer advances runner labels or accepts
    ~--runner-images-readme-url~.  Drop the flag, its environment variable, or
    its config key if you set one.
-** Maintenance
-** Security
 * v0.157.0
 ** Fixes
 1. Two services built on ~mkDarwinService~ can share one Mac.
