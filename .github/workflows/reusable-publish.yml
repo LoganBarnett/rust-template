@@ -30,7 +30,7 @@ on:
 jobs:
   publish:
     name: Bump version and publish
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       # Required for the crates.io trusted-publishing OIDC exchange:

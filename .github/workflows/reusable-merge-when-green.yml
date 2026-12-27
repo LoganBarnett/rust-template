@@ -36,7 +36,7 @@ jobs:
        github.event.workflow_run.conclusion == 'success') ||
       (github.event.issue.pull_request &&
        contains(github.event.comment.body, inputs.marker))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       # Perform the merge.
       contents: write
