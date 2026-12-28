@@ -58,6 +58,12 @@ outcome:
 
 * Upcoming
 ** Added
+** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.161.0
+** Added
 1. Crate entries in ~rust-template.json~ can now be named.
 2. ~env_name!("flag")~ spells a crate's full environment variable name from the
    manifest, for clap fields the derive does not generate.
@@ -80,8 +86,6 @@ outcome:
    project listing it under ~compliance-ignores~ must drop the entry.
 5. ~mkFlake~ no longer takes ~serviceName~.  Delete the argument.  The name
    comes from the server's ~app-name~ in ~rust-template.json~.
-** Maintenance
-** Security
 * v0.160.0
 ** Added
 1. A spawn's ~flake.nix~ can be one call to ~foundation.lib.mkFlake~, which
