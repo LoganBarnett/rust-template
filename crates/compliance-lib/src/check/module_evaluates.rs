@@ -5,8 +5,7 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 /// Evaluate the spawn's module at `module` with the `nix/compliance` helper
-/// named `helper`, which reads the platform's module system from the spawn's
-/// own lock.
+/// named `helper`.
 pub(super) fn module_evaluates(
   dir: &Path,
   template_dir: &Path,

@@ -2,7 +2,6 @@ use rust_template_foundation::MergeConfig;
 use rust_template_lib::{LogFormat, LogLevel};
 
 #[derive(Debug, Clone, MergeConfig)]
-#[merge_config(app_name = "rust-template")]
 pub struct Config {
   #[merge_config(common)]
   pub log_level: LogLevel,

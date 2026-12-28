@@ -58,8 +58,28 @@ outcome:
 
 * Upcoming
 ** Added
+1. Crate entries in ~rust-template.json~ can now be named.
+2. ~env_name!("flag")~ spells a crate's full environment variable name from the
+   manifest, for clap fields the derive does not generate.
 ** Fixes
+1. A spawned server now reads the variables its NixOS and nix-darwin modules
+   set.
+2. A project without a server crate exports empty ~nixosModules~ and
+   ~darwinModules~ and gets no service eval checks.
 ** Breaking
+1. ~mkNixosService~ and ~mkDarwinService~ take ~appName~ in place of ~name~.
+   ~mkFlake~ passes ~appName~ to the modules under ~nix/modules~.  Spawns should
+   sync compliance.
+2. A spawn's binaries read ~<project>_cli_<flag>~ and ~<project>_server_<flag>~,
+   look for config under =~/.config/<project>-cli/= and
+   =~/.config/<project>-server/=, and print the binary name in ~--help~ and
+   ~--version~.  Rename variables and move config files you set by hand.
+3. ~MergeConfig~ refuses an ~app_name~ attribute on a crate whose manifest entry
+   is a ~cli~ or ~server~.  Spawns should sync compliance.
+4. The compliance check ~cli-config-merge-config-helper-attr~ is retired.  A
+   project listing it under ~compliance-ignores~ must drop the entry.
+5. ~mkFlake~ no longer takes ~serviceName~.  Delete the argument.  The name
+   comes from the server's ~app-name~ in ~rust-template.json~.
 ** Maintenance
 ** Security
 * v0.160.0

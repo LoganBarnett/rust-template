@@ -50,12 +50,13 @@
 {
   self,
   foundation,
+  # The server's app name.  mkFlake reads it from rust-template.json.
+  appName,
 }: {
   imports = [
     ./common.nix
     (foundation.lib.mkNixosService {
-      name = "rust-template-server";
-      inherit self;
+      inherit appName self;
     })
   ];
 }

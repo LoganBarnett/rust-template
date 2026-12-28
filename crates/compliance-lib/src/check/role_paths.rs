@@ -261,6 +261,7 @@ pub(super) fn resolve_kind(
     | CheckKind::DarwinModuleEvaluates { .. }
     | CheckKind::NixosModuleEvaluates { .. }
     | CheckKind::ProvenanceSchema
+    | CheckKind::BuildSourceHasFile { .. }
     | CheckKind::ElmFrontendTracksCompiler => kind.clone(),
   }
 }

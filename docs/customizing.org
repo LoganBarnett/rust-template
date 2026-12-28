@@ -173,7 +173,7 @@ outputs = {
   };
 #+end_src
 
-Every other argument is optional.  Five are hooks, each a function of ~{pkgs,
+Every other argument is optional.  These are hooks, each a function of ~{pkgs,
 system, craneLib}~:
 
 1. ~commonArgs~ returns crane arguments for every build.  Native libraries go
@@ -185,12 +185,10 @@ system, craneLib}~:
 5. ~perSystem~ returns extra ~packages~, ~apps~, ~checks~, and ~devShells~.  It
    also receives the baseline ~packages~.  An entry here wins over the baseline.
 
-Three are not hooks:
+These are not hooks:
 
 1. ~toolchain~ is a function of ~pkgs~ that returns the Rust toolchain.
 2. ~crates~ is a function that adjusts the derived crate map.
-3. ~serviceName~ names the service the eval checks enable.  It defaults to the
-   project name with ~-server~ appended.
 
 This flake links a native library and swaps in a static copy for the musl build:
 

@@ -15,7 +15,8 @@
     },
     "compliance-cli": {
       "release-binary": true,
-      "type": "cli"
+      "type": "cli",
+      "app-name": "compliance"
     },
     "dependency-bump-lib": {
       "release-binary": false,
@@ -23,11 +24,13 @@
     },
     "dependency-bump-cli": {
       "release-binary": true,
-      "type": "cli"
+      "type": "cli",
+      "app-name": "dependency-bump"
     },
     "cross-fixture": {
       "release-binary": false,
-      "type": "cli"
+      "type": "cli",
+      "app-name": "cross-fixture"
     },
     "review-lib": {
       "release-binary": false,
@@ -35,7 +38,8 @@
     },
     "review-cli": {
       "release-binary": true,
-      "type": "cli"
+      "type": "cli",
+      "app-name": "review"
     },
     "format-staged-lib": {
       "release-binary": false,
@@ -43,7 +47,8 @@
     },
     "format-staged-cli": {
       "release-binary": true,
-      "type": "cli"
+      "type": "cli",
+      "app-name": "format-staged"
     }
   },
   "apple-frameworks": false

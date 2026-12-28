@@ -163,7 +163,6 @@ impl From<Priors> for rust_template_review_lib::Priors {
 }
 
 #[derive(Debug, Clone, MergeConfig)]
-#[merge_config(app_name = "review")]
 pub struct Config {
   #[merge_config(common)]
   pub log_level: LogLevel,

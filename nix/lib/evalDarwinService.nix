@@ -22,6 +22,14 @@
       # checks already cover.  The option's type is `package`, so the stub is
       # a derivation rather than a path string.
       package = pkgs.writeShellScriptBin name ":";
+      # Every optional variable renders, so the environment is the full
+      # inventory of what the module sets.  Plain strings satisfy the path
+      # options without a store path.
+      baseUrl = "https://probe.invalid";
+      oidcIssuer = "https://sso.probe.invalid";
+      oidcClientId = "probe";
+      oidcClientSecretFile = "/run/secrets/oidc-client-secret";
+      configFile = "/etc/${name}/config.toml";
     };
   };
   daemons =

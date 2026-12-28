@@ -12,9 +12,9 @@
 #     --argstr spawn /path/to/spawn \
 #     --argstr module darwinModules.server
 #
-# Prints a JSON string: "ok" when the module evaluates inside the configuration,
-# or "fail: …" when the flake exposes no such module or carries no nix-darwin
-# to evaluate it with.
+# Prints a JSON string: "ok" when the module evaluates inside the configuration
+# successfully.  Failure carries a "fail: " prefix, with the failure description
+# immediately following the prefix.
 {
   spawn,
   module,
@@ -36,8 +36,16 @@ in
       pkgs = nixpkgs.legacyPackages.${builtins.currentSystem};
       module = serviceModule;
     };
+    # The rendered text carries store path context.  fromJSON refuses it.
+    # Only the text is read here, so the context is dropped.
+    rendered = builtins.fromJSON (
+      builtins.unsafeDiscardStringContext (import ../lib/evalDarwinService.nix {
+        inherit nix-darwin name;
+        module = serviceModule;
+      })
+    );
   in
-    builtins.seq (import ../lib/evalDarwinService.nix {
-      inherit nix-darwin name;
-      module = serviceModule;
-    }) "ok"
+    import ./service-env-prefixed.nix {
+      inherit lib spawn module;
+      environment = rendered.server.EnvironmentVariables;
+    }

@@ -356,6 +356,12 @@ The recommended configuration pattern uses three stages:
 The ~Config::from_cli_and_file~ method merges CLI → config file → defaults.
 Wire it into the ~CliApp~ trait via ~from_cli~.
 
+** Where the app name comes from
+
+Inside a rust-template workspace the derive reads the app name from
+~rust-template.json~: the ~app-name~ of the ~workspaces~ entry keyed by the
+crate's directory name.
+
 ** Help text
 
 A doc comment on the ~Config~ struct is the program's help text.  Its first
@@ -471,6 +477,18 @@ belong on the merged ~Config~ — typically the inputs to a ~skip~ field's
 
 The flattened struct appears as ~cli.extra~ inside resolvers.
 
+The flattened struct's fields spell their own environment variables.  The derive
+does not reach inside it.  ~env_name!("flag")~ expands to the full name under
+the crate's app name.  The name comes from the same ~rust-template.json~ entry:
+
+#+begin_src rust :results none :exports code
+#[derive(Debug, clap::Args)]
+pub struct OidcCliFields {
+  #[arg(long, env = env_name!("oidc_issuer"))]
+  pub oidc_issuer: Option<String>,
+}
+#+end_src
+
 *** ~extra_file = "Type"~
 
 Flattens ~Type~ (a ~serde::Deserialize~ struct) into the generated
@@ -531,9 +549,11 @@ extra wrapper text.
 Every env-var name read by an app generated through ~MergeConfig~ is
 *lowercase*, with the app name as a prefix and underscores between words:
 ~<app>_<flag>~.  Hyphens in the app name become underscores (POSIX env-var names
-are restricted to letters, digits, and underscore).
+are restricted to letters, digits, and underscore).  The app name is the crate's
+~app-name~ in ~rust-template.json~, or its ~app_name~ attribute for a crate
+outside a rust-template workspace.  See [[*Where the app name comes from]].
 
-Concrete examples for ~app_name = "example-server"~:
+Concrete examples for the app name ~example-server~:
 
 | Field / flag    | Env var                       |
 |-----------------+-------------------------------|
@@ -719,6 +739,9 @@ overriding existing module values from a second module imported alongside.  No
 ~extraOptions~ parameter exists or is needed: the Nix module system's own
 merging is the extension point.
 
+Both helpers take ~appName~.  It is the binary's ~app-name~ from
+~rust-template.json~.
+
 The thin wrapper at ~nix/modules/nixos-server.nix~ (and its Darwin counterpart)
 is the natural place to add project-specific extensions.  By default it forwards
 to the helper; turning it into a module function that imports the helper /and/
@@ -744,8 +767,9 @@ shown below.
 
 A flag without ~no_env~ is also an environment variable, so a setting that fits
 one value goes directly under the merged ~services.<name>~ environment.  The
-helper applies ~mkDefault~ per key, so contributing a new key is pure addition
-with no override:
+variable carries the app name's prefix.  Here that is ~rust_template_server_~.
+The helper applies ~mkDefault~ per key, so contributing a new key is pure
+addition with no override:
 
 #+begin_src nix :results none :exports code
 config = lib.mkIf cfg.enable {
@@ -769,6 +793,7 @@ environment form of its ~--config~ flag.  ~configFile~ is a shared option, so a
 {
   self,
   foundation,
+  appName,
 }: {
   config,
   lib,
@@ -782,8 +807,7 @@ environment form of its ~--config~ flag.  ~configFile~ is a shared option, so a
 in {
   imports = [
     (foundation.lib.mkNixosService {
-      name = "rust-template-server";
-      inherit self;
+      inherit appName self;
     })
   ];
 

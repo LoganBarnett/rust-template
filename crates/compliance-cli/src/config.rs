@@ -25,7 +25,6 @@ pub enum OutputFormat {
 }
 
 #[derive(Debug, Clone, MergeConfig)]
-#[merge_config(app_name = "compliance")]
 pub struct Config {
   #[merge_config(common)]
   pub log_level: LogLevel,

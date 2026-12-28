@@ -85,9 +85,19 @@ if [[ -z "$PROJECT_NAME" ]]; then
   if [[ -f "$PROJECT_DIR/Cargo.toml" ]]; then
     # Look for an existing crate member and extract the project name from
     # its package name (e.g. "my-app-cli" → "my-app").
-    existing_member=$(grep -o '"crates/[^"]*"' "$PROJECT_DIR/Cargo.toml" | head -1 | sed 's/"crates\///; s/"//' || true)
-    if [[ -n "$existing_member" && -f "$PROJECT_DIR/crates/$existing_member/Cargo.toml" ]]; then
-      pkg_name=$(grep '^name = ' "$PROJECT_DIR/crates/$existing_member/Cargo.toml" | head -1 | sed 's/name = "//; s/"//')
+    existing_member=$(
+      grep --only-matching '"crates/[^"]*"' "$PROJECT_DIR/Cargo.toml" |
+        head --lines=1 |
+        sed 's/"crates\///; s/"//' ||
+        true
+    )
+    if [[ -n "$existing_member" &&
+      -f "$PROJECT_DIR/crates/$existing_member/Cargo.toml" ]]; then
+      pkg_name=$(
+        grep '^name = ' "$PROJECT_DIR/crates/$existing_member/Cargo.toml" |
+          head --lines=1 |
+          sed 's/name = "//; s/"//'
+      )
       # Strip the crate suffix to get the project name.
       PROJECT_NAME="${pkg_name%-"$existing_member"}"
     fi
@@ -109,6 +119,8 @@ fi
 
 # Step 3: Copy the crate template.
 echo "  Adding crate: $CRATE_NAME (type: $CRATE_TYPE)"
+# -p is --parents but not present in BSD - creates parent directories if they
+# don't exist already.
 mkdir -p "$PROJECT_DIR/crates"
 # cp short flags (no long forms on BSD cp, so they cannot be spelled out):
 #   -R  recurse into directories
@@ -118,6 +130,7 @@ cp -RP "$TEMPLATE_DIR/crates/$CRATE_TYPE/" "$PROJECT_DIR/crates/$CRATE_NAME/"
 
 # Remove the workspace-deps.toml from the copied crate — it is metadata for
 # this script, not a project file.
+# -f is --force but it doesn't exist in BSD rm.
 rm -f "$PROJECT_DIR/crates/$CRATE_NAME/workspace-deps.toml"
 
 # Step 4: Name substitution within the copied crate only.
@@ -154,51 +167,35 @@ done || true
 
 # Step 5: Insert member into Cargo.toml workspace members list.
 sed_inplace "/# CRATE_MEMBERS/i\\
-    \"crates/${CRATE_NAME}\"," "$PROJECT_DIR/Cargo.toml"
+  \"crates/${CRATE_NAME}\"," "$PROJECT_DIR/Cargo.toml"
 
-# Step 6: Record the crate in rust-template.json's workspace inventory.  Every
-# member gets an entry.  The release-binary flag is true for the binary
-# archetypes, cli and server, and false for libs.  The type field names the
-# archetype role.  The compliance checker reads it to follow a role crate under
-# a custom name.  Its provenance-schema check asserts every member is listed
-# with a type.  The release-binary workflow reads this inventory to decide what
-# to build.  The flake reads it too.  foundation.lib.mkFlake builds every
-# workspace whose type is not lib, so no crate is spliced into flake.nix.
+# Step 6: Record the crate in rust-template.json's workspace inventory.  The
+# flake reads it too.  foundation.lib.mkFlake builds every workspace whose type
+# is not lib, so no crate is spliced into flake.nix.
 if [[ "$CRATE_TYPE" == "lib" ]]; then
   release_binary=false
 else
   release_binary=true
 fi
 provenance="$PROJECT_DIR/rust-template.json"
-# A server crate enables foundation's `auth` feature, whose TLS stack links
-# the macOS Security / SystemConfiguration / CoreFoundation frameworks, so
-# adding one turns on the `apple-frameworks` opt-in that wires the Apple SDK
-# into the darwin cross-build (via foundation.lib.pkgsUnfreeFor).  The flag is
-# always written explicitly so rust-template.json never leaves it absent: a
-# server forces it true, any other archetype preserves an already-true value,
-# and otherwise writes false — so a project that already links frameworks
-# stays opted in, and one that does not carries an explicit false.
-if [[ "$CRATE_TYPE" == "server" ]]; then
-  apple_frameworks_expr='true'
-else
-  apple_frameworks_expr='(.["apple-frameworks"] // false)'
-fi
 # jq has no in-place edit, so write a sibling temp and move it back — the same
 # idiom new-project.sh uses for config.json.  A missing provenance file is the
 # normal case for spawns created before this inventory existed, so seed a fresh
 # object; a malformed existing file is left to fail loudly rather than be
 # silently replaced.
 if [[ -f "$provenance" ]]; then
-  jq --arg name "$CRATE_NAME" --arg type "$CRATE_TYPE" \
-    --argjson release "$release_binary" \
-    ".workspaces[\$name] = {\"release-binary\": \$release, \"type\": \$type} | .[\"apple-frameworks\"] = $apple_frameworks_expr" \
-    "$provenance" > "$provenance.tmp"
+  jq_input=("$provenance")
 else
-  jq --null-input --arg name "$CRATE_NAME" --arg type "$CRATE_TYPE" \
-    --argjson release "$release_binary" \
-    "{workspaces: {(\$name): {\"release-binary\": \$release, \"type\": \$type}}} | .[\"apple-frameworks\"] = $apple_frameworks_expr" \
-    > "$provenance.tmp"
+  jq_input=(--null-input)
 fi
+# The app name must be the binary name.  Cargo takes that from the package.
+jq \
+  --arg name "$CRATE_NAME" \
+  --arg type "$CRATE_TYPE" \
+  --arg app "${PROJECT_NAME}-${CRATE_NAME}" \
+  --argjson release "$release_binary" \
+  --from-file "$SCRIPT_DIR/scripts/crate-add-manifest.jq" \
+  "${jq_input[@]}" > "$provenance.tmp"
 # The move stands alone so a failed jq stops the script.  `set -e` ignores a
 # failure in any member of an `&&` list but the last.
 mv "$provenance.tmp" "$provenance"

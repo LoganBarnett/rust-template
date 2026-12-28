@@ -68,12 +68,14 @@ The project's =rust-template.json= records the mapping.  Every =workspaces=
 entry carries a required =type= naming its crate's role: ="cli"=, ="server"=, or
 ="lib"=.  A check path under =crates/<role>= resolves to the crate that declares
 the role, so the checker follows a renamed crate.  Every crate under =crates/=
-needs an entry, or =provenance-schema-valid= fails.
+needs an entry, or =provenance-schema-valid= fails.  A =cli= or =server= entry
+also carries =app-name=, the name its binary goes by.  An entry without one
+names its binary after its key.
 
 #+begin_src json :exports code
 {
   "workspaces": {
-    "provider": { "release-binary": true, "type": "cli" },
+    "provider": { "release-binary": true, "type": "cli", "app-name": "provider" },
     "lib": { "release-binary": false, "type": "lib" }
   }
 }

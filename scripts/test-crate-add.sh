@@ -51,6 +51,17 @@ assert_file_exists() {
   fi
 }
 
+# The manifest names a cli or server member's app.  A lib carries none, so pass
+# "<absent>" for one.
+assert_app_name() {
+  local actual
+  actual="$(jq --raw-output --arg member "$2" '.workspaces[$member]["app-name"] // "<absent>"' "$1/rust-template.json")"
+  if [[ "$actual" != "$3" ]]; then
+    echo "  assertion failed: workspaces.$2.app-name is '$actual', expected '$3'" >&2
+    return 1
+  fi
+}
+
 assert_file_contains() {
   if ! grep -q "$2" "$1" 2> /dev/null; then
     echo "  assertion failed: '$1' does not contain '$2'" >&2
@@ -199,6 +210,36 @@ assert_flake_crates() {
   fi
 }
 
+# Assert the emitted project's flake exports no service module.  The module
+# files ship in every spawn, so only the manifest says there is no server.
+assert_no_service_modules() {
+  local dir="$1"
+  if ! command -v nix &> /dev/null; then
+    echo "  (skipping service-module eval, nix not on PATH)"
+    return 0
+  fi
+  local output got
+  for output in nixosModules darwinModules; do
+    # A failed eval prints nothing, which would pass for an empty set.
+    if ! got=$(nix \
+      --extra-experimental-features 'nix-command flakes' \
+      eval \
+      --raw \
+      --override-input foundation "git+file://$SCRIPT_DIR" \
+      --no-update-lock-file \
+      "$dir#$output" \
+      --apply 'set: builtins.concatStringsSep " " (builtins.attrNames set)' \
+      2> /dev/null); then
+      echo "  assertion failed: the $output of $dir did not evaluate" >&2
+      return 1
+    fi
+    if [[ -n "$got" ]]; then
+      echo "  assertion failed: $dir exports the $output '$got'" >&2
+      return 1
+    fi
+  done
+}
+
 # Assert the emitted project's shared dependency build carries a real name.
 # Crane names it `cargo-package-deps` and warns when it finds no name.  A
 # virtual workspace root has none to find.
@@ -326,6 +367,10 @@ test_new_project_default() {
   # the emission sets the apple-frameworks opt-in that wires the darwin SDK.
   assert_file_contains "$dir/rust-template.json" '"apple-frameworks": true'
 
+  assert_app_name "$dir" cli test-app-cli
+  assert_app_name "$dir" server test-app-server
+  assert_app_name "$dir" lib "<absent>"
+
   # Point foundation at the on-disk template and relock so every check runs
   # against the template that emitted this spawn, not the stale revision the
   # emitted flake ships pinned.
@@ -370,6 +415,7 @@ test_new_project_cli_only() {
   assert_file_not_contains "$dir/Cargo.toml" '"crates/server"'
 
   assert_flake_crates "$dir" "cli" || return 1
+  assert_no_service_modules "$dir" || return 1
 
   # The publish workflow ships in private spawns too, not just public ones.
   assert_file_exists "$dir/.github/workflows/publish.yml"
@@ -380,6 +426,7 @@ test_new_project_cli_only() {
   # A cli/lib-only spawn links no Apple frameworks, so the opt-in stays false
   # and no unfree Apple SDK licence is accepted.
   assert_file_contains "$dir/rust-template.json" '"apple-frameworks": false'
+  assert_app_name "$dir" cli test-app-cli
 
   localize_foundation "$dir" || return 1
   assert_compliant "test-app" "$dir" || return 1
@@ -413,6 +460,7 @@ test_new_project_server_only() {
   # A server spawn enables foundation auth (framework-linking), so it carries
   # the apple-frameworks opt-in.
   assert_file_contains "$dir/rust-template.json" '"apple-frameworks": true'
+  assert_app_name "$dir" server test-app-server
 
   localize_foundation "$dir" || return 1
   assert_compliant "test-app" "$dir" || return 1
@@ -516,12 +564,7 @@ test_custom_crate_name() {
   # The flake builds the worker beside the cli, under its own key.
   assert_flake_crates "$dir" "cli worker" || return 1
 
-  # Config file lookup uses project name, not crate name.
-  if grep -q 'find_config_file' "$dir/crates/worker/src/config.rs" 2> /dev/null; then
-    assert_file_contains "$dir/crates/worker/src/config.rs" 'find_config_file("test-app"'
-  fi
-
-  # The declared role reaches the provenance inventory under the custom name.
+  assert_app_name "$dir" worker test-app-worker
   if [[ "$(jq --raw-output '.workspaces.worker.type' "$dir/rust-template.json")" != "cli" ]]; then
     echo "  assertion failed: worker workspaces entry does not declare type cli" >&2
     return 1

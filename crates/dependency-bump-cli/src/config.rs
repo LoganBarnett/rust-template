@@ -13,7 +13,6 @@ use rust_template_dependency_bump_lib::{LogFormat, LogLevel};
 use rust_template_foundation::MergeConfig;
 
 #[derive(Debug, Clone, MergeConfig)]
-#[merge_config(app_name = "dependency-bump")]
 pub struct Config {
   #[merge_config(common)]
   pub log_level: LogLevel,

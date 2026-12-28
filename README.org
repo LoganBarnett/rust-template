@@ -237,7 +237,9 @@ CI, containers, and systemd.
 
 Environment-variable names follow ~<app>_<flag>~ in lowercase — POSIX §8.1
 reserves the lowercase namespace for applications, and a per-app prefix avoids
-collisions with other processes' variables.  See
+collisions with other processes' variables.  The app name is the binary's
+~app-name~ in ~rust-template.json~.  The Nix service modules read the same
+entry, so the variables a module sets are the ones the binary reads.  See
 [[file:crates/foundation/USAGE.org::*Environment variables][=USAGE.org= → Environment variables]] for the full rule, the POSIX citation, and
 the ~no_env~ opt-out and ~env = "literal"~ override in the ~MergeConfig~ derive.
 
