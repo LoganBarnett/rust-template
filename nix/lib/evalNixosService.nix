@@ -21,6 +21,14 @@
       # is the spawn's crane build, which the flake-output checks already
       # cover.
       package = pkgs.writeShellScriptBin name ":";
+      # Every optional variable renders, so the environment is the full
+      # inventory of what the module sets.  Plain strings satisfy the path
+      # options without a store path.
+      baseUrl = "https://probe.invalid";
+      oidcIssuer = "https://sso.probe.invalid";
+      oidcClientId = "probe";
+      oidcClientSecretFile = "/run/secrets/oidc-client-secret";
+      configFile = "/etc/${name}/config.toml";
     };
   };
   systemd =
@@ -28,7 +36,10 @@
     .config
     .systemd;
 in
-  builtins.toJSON ({service = systemd.services.${name}.serviceConfig;}
+  builtins.toJSON ({
+      service = systemd.services.${name}.serviceConfig;
+      environment = systemd.services.${name}.environment;
+    }
     // lib.optionalAttrs (systemd.sockets ? ${name}) {
       socket = systemd.sockets.${name}.socketConfig;
     })

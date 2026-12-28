@@ -1,12 +1,12 @@
-# Example configuration file for rust-template applications
+# Example configuration file for the rust-template binaries.
 #
-# Searched in order:
-#   1. --config / $<app>_config       (explicit; e.g. $rust_template_config)
-#   2. ./config.toml                  (working directory)
-#   3. $XDG_CONFIG_HOME/rust-template/config.toml
-#      (default: ~/.config/rust-template/config.toml)
+# Each binary reads its own file, named by its app-name in rust-template.json.
+# The file is searched in order:
+#   1. --config, or $<app>_config such as $rust_template_server_config.
+#   2. $XDG_CONFIG_HOME/<app>/config.toml, by default
+#      ~/.config/rust-template-server/config.toml.
 #
-# Env-var names follow <app>_<flag> in lowercase — see
+# Env-var names follow <app>_<flag> in lowercase.  See
 # crates/foundation/USAGE.org "Environment variables" for the rule.
 
 # Logging configuration

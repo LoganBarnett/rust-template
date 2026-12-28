@@ -3,7 +3,7 @@ use rust_template_foundation::config::{
   credential_secret_path, ConfigFileError,
 };
 use rust_template_foundation::server::runner::{ServerApp, ServerRunConfig};
-use rust_template_foundation::{CliApp, MergeConfig};
+use rust_template_foundation::{env_name, CliApp, MergeConfig};
 use rust_template_lib::{LogFormat, LogLevel};
 use serde::Deserialize;
 use std::path::PathBuf;
@@ -11,29 +11,28 @@ use tokio_listener::ListenerAddress;
 
 /// OIDC CLI arguments, flattened into the generated `CliRaw`.
 ///
-/// Env-var names are written out long-hand here because this struct is
-/// raw clap (flattened in via `extra_cli`), not a `MergeConfig` field —
-/// the macro's automatic env derivation does not reach inside `extra_cli`
-/// types.  Names follow the same `<app>_<flag>` convention the macro
-/// uses elsewhere; if you rename the project, update the prefix here.
+/// This struct is raw clap, flattened in via `extra_cli`, so the derive's
+/// automatic env derivation does not reach it.  `env_name!` spells each
+/// variable from the same `rust-template.json` entry the derive reads, so
+/// the names follow the app name.
 #[derive(Debug, clap::Args)]
 pub struct OidcCliFields {
   /// OIDC issuer URL
   /// (e.g. https://sso.example.com/application/o/myapp).
-  #[arg(long, env = "rust_template_oidc_issuer")]
+  #[arg(long, env = env_name!("oidc_issuer"))]
   pub oidc_issuer: Option<String>,
 
   /// OIDC client ID.
-  #[arg(long, env = "rust_template_oidc_client_id")]
+  #[arg(long, env = env_name!("oidc_client_id"))]
   pub oidc_client_id: Option<String>,
 
   /// Path to a file containing the OIDC client secret.
-  #[arg(long, env = "rust_template_oidc_client_secret_file")]
+  #[arg(long, env = env_name!("oidc_client_secret_file"))]
   pub oidc_client_secret_file: Option<PathBuf>,
 
   /// Public base URL of the service (e.g. https://example.com), from which
   /// the OIDC redirect URI is built.  Required with the other OIDC fields.
-  #[arg(long, env = "rust_template_base_url")]
+  #[arg(long, env = env_name!("base_url"))]
   pub base_url: Option<String>,
 }
 
@@ -48,11 +47,7 @@ pub struct OidcFileFields {
 }
 
 #[derive(Debug, Clone, MergeConfig)]
-#[merge_config(
-  app_name = "rust-template",
-  extra_cli = "OidcCliFields",
-  extra_file = "OidcFileFields"
-)]
+#[merge_config(extra_cli = "OidcCliFields", extra_file = "OidcFileFields")]
 pub struct Config {
   #[merge_config(common)]
   pub log_level: LogLevel,

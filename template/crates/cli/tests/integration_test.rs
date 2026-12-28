@@ -68,9 +68,9 @@ fn test_version_flag() {
         output.status.code()
       );
       let stdout = String::from_utf8_lossy(&output.stdout);
-      // clap prints the app name (the `merge_config(app_name = ...)` value,
-      // which also drives env-var prefixes), not the binary name, so the
-      // version line reads "<app> <version>".
+      // clap prints the app name.  It is the crate's app-name in
+      // rust-template.json and also drives the env-var prefix.  The version
+      // line reads "<app> <version>".
       assert!(
         stdout.contains("rust-template"),
         "Expected version text to contain 'rust-template', got: {}",

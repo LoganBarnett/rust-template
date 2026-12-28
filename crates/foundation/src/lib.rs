@@ -40,6 +40,8 @@ pub mod prelude {
 // `use rust_template_foundation::main` and
 // `use rust_template_foundation::MergeConfig`.
 #[cfg(feature = "cli")]
+pub use rust_template_foundation_derive::env_name;
+#[cfg(feature = "cli")]
 pub use rust_template_foundation_derive::foundation_main as main;
 #[cfg(feature = "cli")]
 pub use rust_template_foundation_derive::MergeConfig;

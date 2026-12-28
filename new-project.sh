@@ -147,11 +147,9 @@ done || true
 
 # Restore rust-template.json manifest references mangled by the global
 # substitution.  Unlike other rust-template names, the manifest keeps its
-# literal filename in every spawn (the reusable release workflow reads a fixed
-# rust-template.json, and foundation.lib.mkFlake reads the same file for the
-# crate map and its flags), so any <project>.json the substitution produced is
-# put back.  The template has no legitimate <project>.json of its own, so this
-# is unambiguous.
+# literal filename in every spawn.  So any <project>.json the substitution
+# produced from it is put back.  The template has no legitimate <project>.json
+# of its own, so this is unambiguous.
 grep -rl "${PROJECT_NAME}\.json" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
   sed_inplace "s/${PROJECT_NAME}\.json/rust-template.json/g" "$f"
 done || true

@@ -3949,7 +3949,10 @@ version = "0.160.0"
 dependencies = [
  "proc-macro2",
  "quote",
+ "serde_json",
  "syn 2.0.119",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

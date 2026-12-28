@@ -27,11 +27,11 @@
       modules =
         [
           (mkDarwinService {
-            name = first;
+            appName = first;
             inherit self;
           })
           (mkDarwinService {
-            name = second;
+            appName = second;
             inherit self;
           })
           {

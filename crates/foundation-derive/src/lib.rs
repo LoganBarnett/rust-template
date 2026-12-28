@@ -13,6 +13,8 @@ use syn::{
   Pat, PatType, Token, Type,
 };
 
+mod manifest;
+
 /// Derive macro that generates config boilerplate from a single
 /// annotated struct.
 ///
@@ -30,16 +32,35 @@ pub fn derive_merge_config(input: TokenStream) -> TokenStream {
   }
 }
 
+/// The full environment variable name for a flag under this crate's app
+/// name: `env_name!("oidc_issuer")` is `"<prefix>_oidc_issuer"`.
+///
+/// The app name comes from the crate's entry in the nearest
+/// `rust-template.json`: its `app-name`, or its key when that is unset.
+/// `MergeConfig` reads the same source.  Use `env_name!` for a clap field the
+/// derive does not generate, such as one inside an `extra_cli` type.
+#[proc_macro]
+pub fn env_name(input: TokenStream) -> TokenStream {
+  let flag = parse_macro_input!(input as LitStr);
+  manifest::env_name_expansion(&flag)
+    .unwrap_or_else(syn::Error::into_compile_error)
+    .into()
+}
+
 // ── MergeConfig internals ──────────────────────────────────────────────
 
 struct MergeConfigStructAttrs {
-  app_name: LitStr,
+  app_name: String,
+  /// The manifest the app name was checked against.  The expansion tracks it
+  /// with `include_str!`.
+  tracked_manifest: Option<String>,
   extra_cli: Option<syn::Path>,
   extra_file: Option<syn::Path>,
   extra_error: Option<syn::Path>,
 }
 
-/// The struct attributes as written, before `app_name` is known to be there.
+/// The struct attributes as written, before the app name is resolved from the
+/// attribute or the manifest.
 #[derive(Default)]
 struct StructSpec {
   app_name: Option<LitStr>,
@@ -258,13 +279,10 @@ fn mc_parse_struct_attrs(
         ..so_far
       },
     });
+  let resolved = manifest::resolved_app_name(spec.app_name.as_ref())?;
   Ok(MergeConfigStructAttrs {
-    app_name: spec.app_name.ok_or_else(|| {
-      syn::Error::new(
-        proc_macro2::Span::call_site(),
-        "merge_config requires `app_name`",
-      )
-    })?,
+    app_name: resolved.app_name,
+    tracked_manifest: resolved.tracked_manifest,
     extra_cli: spec.extra_cli,
     extra_file: spec.extra_file,
     extra_error: spec.extra_error,
@@ -485,16 +503,6 @@ fn merged_kind(
   }
 }
 
-/// Convert the `app_name` literal into the env-var prefix.
-///
-/// `example-server` → `example_server`.  Lowercase per POSIX §8.1: the
-/// namespace of env-var names containing lowercase letters is reserved
-/// for applications.  Hyphens become underscores because POSIX env-var
-/// names are restricted to letters, digits, and underscore.
-fn env_prefix(app_name: &LitStr) -> String {
-  app_name.value().to_lowercase().replace('-', "_")
-}
-
 /// One merged field of `CliRaw`.
 fn cli_field_def(
   field: &MergeConfigFieldInfo,
@@ -529,7 +537,7 @@ fn mc_gen_cli_raw(
   struct_docs: &[syn::Attribute],
 ) -> proc_macro2::TokenStream {
   let app_name = &attrs.app_name;
-  let prefix = env_prefix(app_name);
+  let prefix = manifest::env_prefix(app_name);
 
   let field_defs: Vec<_> = fields
     .iter()
@@ -983,6 +991,10 @@ fn mc_derive_impl(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
   let config_error = mc_gen_config_error(&attrs);
   let from_cli = mc_gen_from_cli_and_file(struct_name, &field_infos, &attrs);
   let cli_app = mc_gen_cli_app_impl(struct_name, &field_infos, &attrs);
+  let tracker = attrs
+    .tracked_manifest
+    .as_deref()
+    .map(manifest::manifest_tracker);
 
   Ok(quote! {
     #cli_raw
@@ -990,6 +1002,7 @@ fn mc_derive_impl(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     #config_error
     #from_cli
     #cli_app
+    #tracker
   })
 }
 

@@ -59,12 +59,13 @@
 {
   self,
   foundation,
+  # The server's app name.  mkFlake reads it from rust-template.json.
+  appName,
 }: {
   imports = [
     ./common.nix
     (foundation.lib.mkDarwinService {
-      name = "rust-template-server";
-      inherit self;
+      inherit appName self;
     })
   ];
 }

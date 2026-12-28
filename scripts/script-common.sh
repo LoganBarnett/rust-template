@@ -31,16 +31,33 @@ localize_foundation() {
   if ! command -v nix &> /dev/null || ! command -v cargo &> /dev/null; then
     return 0
   fi
-  # Owner-agnostic ([^/]* for the owner) so a fork's emitted refs match too.
+  localize_foundation_cargo "$dir" && localize_foundation_flake "$dir"
+}
+
+# The cargo half: the foundation git dependency becomes this checkout, read at
+# its committed HEAD.  Owner-agnostic so a fork's emitted refs match too.
+localize_foundation_cargo() {
+  local dir="$1"
   sed_inplace \
     "s|git = \"https://github.com/[^/]*/rust-template.git\"|git = \"file://$SCRIPT_DIR\"|" \
     "$dir/Cargo.toml"
+  if ! (cd "$dir" && cargo generate-lockfile); then
+    echo "  localize_foundation: cargo relock failed for $dir" >&2
+    return 1
+  fi
+}
+
+# The flake half: the foundation input becomes this checkout.  Nix reads the
+# dirty working tree but not an untracked file, so a new file needs
+# git add --intent-to-add first.  ci-test.sh uses this half alone, because
+# its cargo dependency is a path that sees uncommitted foundation changes.
+localize_foundation_flake() {
+  local dir="$1"
   sed_inplace \
     "s|foundation.url = \"github:[^/]*/rust-template\"|foundation.url = \"git+file://$SCRIPT_DIR\"|" \
     "$dir/flake.nix"
-  if ! (cd "$dir" && cargo generate-lockfile &&
-    nix flake update foundation); then
-    echo "  localize_foundation: relock failed for $dir" >&2
+  if ! (cd "$dir" && nix flake update foundation); then
+    echo "  localize_foundation: flake relock failed for $dir" >&2
     return 1
   fi
 }

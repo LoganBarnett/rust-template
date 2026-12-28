@@ -235,6 +235,7 @@ description = "The flake exposes the darwinServiceEvaluates check, so the spawn'
 kind = "flake-output-present"
 output = "checks"
 attr = "darwinServiceEvaluates"
+when_role = "server"
 
 [[check]]
 id = "flake-nixos-service-eval-check"
@@ -242,6 +243,16 @@ description = "The flake exposes the nixosServiceEvaluates check, so the spawn's
 kind = "flake-output-present"
 output = "checks"
 attr = "nixosServiceEvaluates"
+when_role = "server"
+
+[[check]]
+id = "build-source-keeps-manifest"
+description = """
+The source the Nix packages build from includes rust-template.json, which the \
+MergeConfig derive reads for each binary's app name.  Crane's default filter \
+drops it and the build fails."""
+kind = "build-source-has-file"
+path = "rust-template.json"
 
 [[check]]
 id = "flake-workspace-tests-check"
@@ -870,15 +881,6 @@ derive = "MergeConfig"
 when_role = "cli"
 
 [[check]]
-id = "cli-config-merge-config-helper-attr"
-description = "The CLI Config struct carries the merge_config helper attribute."
-kind = "rust-struct-has-helper-attr"
-target = "crates/cli/src/config.rs"
-struct_name = "Config"
-attr = "merge_config"
-when_role = "cli"
-
-[[check]]
 id = "cli-config-common-field-count"
 description = "The CLI Config struct has two fields marked #[merge_config(common)]."
 kind = "rust-struct-field-attr-count"
@@ -934,6 +936,20 @@ struct_name = "Config"
 attr = "merge_config"
 contains = "common"
 count = 2
+when_role = "server"
+
+[[check]]
+id = "server-oidc-env-from-manifest"
+description = """
+The server's four OIDC clap fields spell their environment variables with \
+env_name!, so they follow the manifest's app name instead of a hand-written \
+prefix."""
+kind = "rust-struct-field-attr-count"
+target = "crates/server/src/config.rs"
+struct_name = "OidcCliFields"
+attr = "arg"
+contains = "env_name!"
+count = 4
 when_role = "server"
 
 # The server crate embeds its compiled frontend into the binary via
@@ -2045,14 +2061,22 @@ function = "mkNixosService"
 
 [[check]]
 id = "darwin-module-evaluates"
-description = "The darwin module evaluates inside a full nix-darwin configuration with the service enabled, so every launchd option it sets exists and it defines its health-check daemon."
+description = """
+The darwin module evaluates inside a full nix-darwin configuration with the \
+service enabled, so every launchd option it sets exists and it defines its \
+health-check daemon.  Every variable it sets carries the prefix of the \
+manifest's server app-name, so the binary reads them."""
 kind = "darwin-module-evaluates"
 when_role = "server"
 module = "darwinModules.server"
 
 [[check]]
 id = "nixos-module-evaluates"
-description = "The NixOS module evaluates inside a full NixOS configuration with the service enabled, so every systemd option it sets exists."
+description = """
+The NixOS module evaluates inside a full NixOS configuration with the service \
+enabled, so every systemd option it sets exists.  Every variable it sets \
+carries the prefix of the manifest's server app-name, so the binary reads \
+them."""
 kind = "nixos-module-evaluates"
 when_role = "server"
 module = "nixosModules.server"

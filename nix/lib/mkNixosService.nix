@@ -3,9 +3,13 @@
 # Usage in a spawned project's flake.nix:
 #
 #   nixosModules.server = inputs.foundation.lib.mkNixosService {
-#     name = "my-app-server";
+#     appName = inputs.foundation.lib.appNameOf manifest "server";
 #     self = self;
 #   };
+#
+# `manifest` is the project's parsed rust-template.json.  The app name is also
+# the services.<name> key and the binary name.  An entry without app-name
+# names its binary after its key.
 #
 # Then in a NixOS configuration:
 #
@@ -19,7 +23,8 @@
 # (optional), tmpfiles rules, user/group, OIDC credential plumbing,
 # and hardening.
 {
-  name,
+  # The binary's app name from rust-template.json.
+  appName,
   self,
 }: {
   config,
@@ -27,16 +32,17 @@
   pkgs,
   ...
 }: let
+  name = appName;
   cfg = config.services.${name};
   sharedOptions = import ./service-options.nix {
     inherit name self cfg lib pkgs;
   };
-  # Env-var prefix derived from the service name, matching the Rust
-  # MergeConfig macro's derivation: lowercase, with hyphens turned into
-  # underscores (POSIX env-var names are restricted to letters, digits,
-  # and underscore).  See crates/foundation/USAGE.org → "Environment
-  # variables" for the naming rule and POSIX §8.1 citation.
-  envPrefix = lib.replaceStrings ["-"] ["_"] (lib.toLower name);
+  # The env-var prefix comes from the app name.  The Rust MergeConfig macro
+  # reads the same input from rust-template.json.  POSIX restricts env-var
+  # names to letters, digits, and underscore.  See the Environment variables
+  # section of crates/foundation/USAGE.org for the naming rule and the POSIX
+  # 8.1 citation.
+  envPrefix = lib.replaceStrings ["-"] ["_"] (lib.toLower appName);
 in {
   options.services.${name} =
     sharedOptions

@@ -337,8 +337,8 @@ pub enum CheckKind {
   /// (`darwinSystem`) with the service enabled.
   DarwinModuleEvaluates { module: String },
   /// Evaluate the module at the flake output `module` (e.g.
-  /// `nixosModules.server`) inside a full nixpkgs configuration
-  /// (`nixosSystem`) with the service enabled.
+  /// `nixosModules.server`) inside a full nixpkgs configuration (`nixosSystem`)
+  /// with the service enabled.
   NixosModuleEvaluates { module: String },
   /// Evaluate the server package of the spawn's flake and confirm its Elm
   /// frontend follows the compiler the spawn's nixpkgs ships.  The frontend's
@@ -356,6 +356,19 @@ pub enum CheckKind {
   /// run.  This check reports that degradation as a failure.  It skips when the
   /// file is absent, which a `file-present` check already reports.
   ProvenanceSchema,
+  /// A file that is neither a Rust source nor a Cargo file must still reach the
+  /// Nix build.  `path` names it.  A Nix build does not see the repository.  It
+  /// sees a filtered copy.  Crane's stock filter keeps only Rust sources and
+  /// Cargo files.  `flake.nix` has to add anything else the build reads at
+  /// compile time.  Leave one out and `cargo build` still passes in the
+  /// checkout.  Only the Nix build fails.
+  ///
+  /// The check evaluates the `src` of a binary package in the spawn's flake and
+  /// asks whether it keeps `path`.  That judges what the filter does and not
+  /// how `flake.nix` spells it.  Every package builds from the same source, so
+  /// one answers for all.  The check takes the first member that builds a
+  /// binary.
+  BuildSourceHasFile { path: String },
 }
 
 /// A CSS selector parsed once at manifest load, so a typo fails the load
@@ -899,6 +912,9 @@ impl RawCheck {
       },
       "elm-frontend-tracks-compiler" => CheckKind::ElmFrontendTracksCompiler,
       "provenance-schema" => CheckKind::ProvenanceSchema,
+      "build-source-has-file" => CheckKind::BuildSourceHasFile {
+        path: require(&id, &kind, "path", path)?,
+      },
       other => {
         return Err(ComplianceError::ManifestInvalid {
           id: id.clone(),
@@ -1321,6 +1337,23 @@ mod tests {
     let raw: RawManifest = toml::from_str(toml).unwrap();
     let check = raw.check.into_iter().next().unwrap().validate().unwrap();
     assert!(matches!(check.kind, CheckKind::ProvenanceSchema));
+  }
+
+  #[test]
+  fn validates_a_build_source_has_file_check() {
+    let toml = r#"
+      [[check]]
+      id = "x"
+      description = "d"
+      kind = "build-source-has-file"
+      path = "rust-template.json"
+    "#;
+    let raw: RawManifest = toml::from_str(toml).unwrap();
+    let check = raw.check.into_iter().next().unwrap().validate().unwrap();
+    assert!(matches!(
+      check.kind,
+      CheckKind::BuildSourceHasFile { path } if path == "rust-template.json"
+    ));
   }
 
   #[test]

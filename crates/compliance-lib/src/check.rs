@@ -17,6 +17,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod build_source;
 mod elm_frontend;
 mod html_element;
 mod module_evaluates;
@@ -334,6 +335,14 @@ pub fn run_check(check: &Check, ctx: &SpawnContext) -> Verdict {
     }
     CheckKind::ProvenanceSchema => {
       provenance_schema::provenance_schema(ctx.dir)
+    }
+    CheckKind::BuildSourceHasFile { path } => {
+      build_source::build_source_has_file(
+        ctx.dir,
+        ctx.template_dir,
+        ctx.provenance,
+        path,
+      )
     }
   }
 }
@@ -1051,11 +1060,16 @@ fn path_last_segment(path: &syn::Path) -> Option<String> {
   path.segments.last().map(|seg| seg.ident.to_string())
 }
 
-/// Whether an attribute's nested token text contains `needle` — the
-/// leaf-level substring escape hatch, e.g. `common` in `#[merge_config(common)]`.
+/// Whether the attribute's argument tokens contain `needle`.  proc_macro2
+/// renders a space between tokens, so both sides drop spaces before the
+/// comparison and `env_name!` matches `env_name !`.
 fn attr_tokens_contain(attr: &syn::Attribute, needle: &str) -> bool {
   match &attr.meta {
-    syn::Meta::List(list) => list.tokens.to_string().contains(needle),
+    syn::Meta::List(list) => list
+      .tokens
+      .to_string()
+      .replace(' ', "")
+      .contains(&needle.replace(' ', "")),
     _ => false,
   }
 }

@@ -3,9 +3,13 @@
 # Usage in a spawned project's flake.nix:
 #
 #   darwinModules.server = inputs.foundation.lib.mkDarwinService {
-#     name = "my-app-server";
+#     appName = inputs.foundation.lib.appNameOf manifest "server";
 #     self = self;
 #   };
+#
+# `manifest` is the project's parsed rust-template.json.  The app name is also
+# the services.<name> key and the binary name.  An entry without app-name
+# names its binary after its key.
 #
 # Then in a nix-darwin configuration:
 #
@@ -18,7 +22,8 @@
 # Generates: launchd service with all of the trimmings (e.g. health checks, the
 # user/group, log rotation)..
 {
-  name,
+  # The binary's app name from rust-template.json.
+  appName,
   self,
 }: {
   config,
@@ -27,6 +32,7 @@
   pkgs,
   ...
 }: let
+  name = appName;
   cfg = config.services.${name};
 
   # nix-darwin needs a static id and cannot allocate one, so the default comes
@@ -75,12 +81,12 @@
     '';
   };
 
-  # Env-var prefix derived from the service name, matching the Rust
-  # MergeConfig macro's derivation: lowercase, with hyphens turned into
-  # underscores (POSIX env-var names are restricted to letters, digits,
-  # and underscore).  See crates/foundation/USAGE.org → "Environment
-  # variables" for the naming rule and POSIX §8.1 citation.
-  envPrefix = lib.replaceStrings ["-"] ["_"] (lib.toLower name);
+  # The env-var prefix comes from the app name.  The Rust MergeConfig macro
+  # reads the same input from rust-template.json.  POSIX restricts env-var
+  # names to letters, digits, and underscore.  See the Environment variables
+  # section of crates/foundation/USAGE.org for the naming rule and the POSIX
+  # 8.1 citation.
+  envPrefix = lib.replaceStrings ["-"] ["_"] (lib.toLower appName);
 
   listenArg =
     if cfg.socket != null

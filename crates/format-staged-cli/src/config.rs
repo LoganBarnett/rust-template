@@ -17,7 +17,6 @@ use rust_template_foundation::MergeConfig;
 /// undoing of the formatting.  Nothing is lost.  Stage the whole file and
 /// commit again to settle it.
 #[derive(Debug, Clone, MergeConfig)]
-#[merge_config(app_name = "format-staged")]
 pub struct Config {
   #[merge_config(common)]
   pub log_level: LogLevel,

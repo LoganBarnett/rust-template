@@ -42,6 +42,7 @@
         inherit inputs;
         foundation = self;
       };
+      appNameOf = import ./nix/lib/appNameOf.nix;
       mkNixosService = import ./nix/lib/mkNixosService.nix;
       mkDarwinService = import ./nix/lib/mkDarwinService.nix;
       mkRustPackages = import ./nix/lib/mkRustPackages.nix;
@@ -81,12 +82,19 @@
         binary = "rust-template-cross-fixture";
       };
     };
+    # A spawn names its service after its server crate.  This repo has no server
+    # crate, so the template's names the service here.
+    templateServerCargo =
+      builtins.fromTOML
+      (builtins.readFile ./template/crates/server/Cargo.toml);
+    templateAppName = templateServerCargo.package.name;
     # The service modules a spawn is emitted with, bound to this flake as their
     # foundation.  The eval checks below prove they still evaluate.
     templateModule = file:
       import (./template/nix/modules + "/${file}") {
         inherit self;
         foundation = self;
+        appName = templateAppName;
       };
     outputs = foundationLib.mkFlake {
       inherit self;
@@ -100,12 +108,14 @@
         # Crane's own filter keeps Cargo sources alone.  The review engine
         # embeds its reviewer prompt from a Markdown file with `include_str!`.
         # That filter would drop the file, and the compiler would fail to find
-        # it.
+        # it.  The MergeConfig derive reads rust-template.json for each
+        # binary's app name, so the manifest ships too.
         src = pkgs.lib.cleanSourceWith {
           src = pkgs.lib.cleanSource self;
           filter = path: type:
             craneLib.filterCargoSources path type
-            || pkgs.lib.hasSuffix ".md" path;
+            || pkgs.lib.hasSuffix ".md" path
+            || baseNameOf path == "rust-template.json";
           name = "source";
         };
         nativeBuildInputs = [
@@ -212,7 +222,7 @@
         checks = {
           darwinServiceEvaluates = foundationLib.mkDarwinServiceEvalCheck {
             inherit pkgs nix-darwin;
-            name = "rust-template-server";
+            name = templateAppName;
             module = templateModule "darwin-server.nix";
           };
           darwinServiceIds = import ./nix/lib/darwinServiceIdsCheck.nix {
@@ -220,7 +230,7 @@
           };
           nixosServiceEvaluates = foundationLib.mkNixosServiceEvalCheck {
             inherit pkgs nixpkgs;
-            name = "rust-template-server";
+            name = templateAppName;
             module = templateModule "nixos-server.nix";
           };
         };

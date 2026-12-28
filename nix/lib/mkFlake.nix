@@ -30,15 +30,13 @@
   # The project name.  It names the whole-workspace package and the dev shell
   # banner.
   name,
-  # The service the eval checks enable.  It must match the name the modules
-  # under nix/modules hand to mkNixosService and mkDarwinService.
-  serviceName ? "${name}-server",
   # Adjusts the crate map derived from rust-template.json.  It receives the
   # derived map and returns the one to build.
   crates ? (derived: derived),
   # Crane arguments for every build, given `{pkgs, system, craneLib}`.  They
-  # merge over the defaults, so a `src` here replaces the default source.  The
-  # build inputs and `env` also reach both dev shells.
+  # merge over the defaults, so a `src` here replaces the default source.  A
+  # replacement must keep rust-template.json, which the MergeConfig derive
+  # reads.  The build inputs and `env` also reach both dev shells.
   commonArgs ? (_: {}),
   # Crane arguments for one release variant, given the same set.  The keys are
   # `musl`, `gnu`, `darwin`, `windows`, and `windowsMsvc`.  Each merges over
@@ -65,7 +63,7 @@
 }: let
   inherit (inputs) nixpkgs rust-overlay crane changelog-roller nix-darwin;
   inherit (nixpkgs) lib;
-  inherit (foundation.lib) systemsSupportedForDevelopment;
+  inherit (foundation.lib) appNameOf systemsSupportedForDevelopment;
 
   manifestFile = self + "/rust-template.json";
   manifest =
@@ -107,13 +105,25 @@
 
   hasFrontend = builtins.pathExists (self + "/frontend/elm.json");
 
-  # A spawn keeps its service modules under nix/modules.  A project without
-  # one exports an empty set, and gets no eval check for it.
+  # The server's app name is the service name.
+  serverMember =
+    lib.findFirst
+    (key: typeOf key workspaces.${key} == "server")
+    null
+    (lib.attrNames workspaces);
+  serverAppName = appNameOf manifest serverMember;
+
+  # A spawn keeps its service modules under nix/modules.  The files ship in
+  # every spawn, so the manifest says whether there is a server to run.  A
+  # project without one exports an empty set, and gets no eval check for it.
   modulesFrom = file: let
     path = self + "/nix/modules/${file}";
-    server = import path {inherit self foundation;};
+    server = import path {
+      inherit self foundation;
+      appName = serverAppName;
+    };
   in
-    lib.optionalAttrs (builtins.pathExists path) {
+    lib.optionalAttrs (serverMember != null && builtins.pathExists path) {
       inherit server;
       default = server;
     };
@@ -142,7 +152,16 @@
 
     baseArgs =
       {
-        src = craneLib.cleanCargoSource self;
+        # Crane's own filter keeps Cargo sources alone.  The MergeConfig derive
+        # reads rust-template.json for each binary's app name, so the manifest
+        # ships with the source too.  Every build variant takes this source.
+        src = lib.cleanSourceWith {
+          src = lib.cleanSource self;
+          filter = path: type:
+            craneLib.filterCargoSources path type
+            || baseNameOf path == "rust-template.json";
+          name = "source";
+        };
         # This scopes the whole-workspace package and the shared dependency
         # build.  mkRustPackages sets the scope of each crate's own build.
         # Integration tests under tests/ may need services the sandbox lacks,
@@ -224,14 +243,14 @@
       // lib.optionalAttrs (darwinModules ? server) {
         darwinServiceEvaluates = foundation.lib.mkDarwinServiceEvalCheck {
           inherit pkgs nix-darwin;
-          name = serviceName;
+          name = serverAppName;
           module = darwinModules.server;
         };
       }
       // lib.optionalAttrs (nixosModules ? server) {
         nixosServiceEvaluates = foundation.lib.mkNixosServiceEvalCheck {
           inherit pkgs nixpkgs;
-          name = serviceName;
+          name = serverAppName;
           module = nixosModules.server;
         };
       };

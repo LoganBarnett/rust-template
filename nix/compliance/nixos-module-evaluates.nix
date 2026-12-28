@@ -12,8 +12,9 @@
 #     --argstr spawn /path/to/spawn \
 #     --argstr module nixosModules.server
 #
-# Prints a JSON string: "ok" when the module evaluates inside the configuration,
-# or "fail: …" when the flake exposes no such module.
+# Prints a JSON string: "ok" when the module evaluates inside the configuration
+# successfully.  Failure carries a "fail: " prefix, with the failure description
+# immediately following the prefix.
 {
   spawn,
   module,
@@ -32,8 +33,14 @@ in
       pkgs = nixpkgs.legacyPackages.${builtins.currentSystem};
       module = serviceModule;
     };
-  in
-    builtins.seq (import ../lib/evalNixosService.nix {
+    # The rendered text carries store path context.  fromJSON refuses it.
+    # Only the text is read here, so the context is dropped.
+    rendered = builtins.fromJSON (builtins.unsafeDiscardStringContext (import ../lib/evalNixosService.nix {
       inherit nixpkgs name;
       module = serviceModule;
-    }) "ok"
+    }));
+  in
+    import ./service-env-prefixed.nix {
+      inherit lib spawn module;
+      environment = rendered.environment;
+    }
