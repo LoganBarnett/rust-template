@@ -6,20 +6,25 @@ This guide explains how to adapt this template for your specific project.
 
 ** 1. Update Project Names
 
-Replace ~rust-template~ with your project name throughout:
+Replace ~rust-template-spawn~ with your project name throughout:
 
 #+begin_src sh :exports code
 # Example: renaming to "my-app"
 PROJECT_NAME="my-app"
 
-# Update Rust code and configs
+# Update Rust code and configs.  A suffix joined to -i edits in place on both
+# GNU and BSD sed.  Each edited file leaves a .bak copy beside it.  BSD sed has
+# no long form for -i or -e.
 find . -type f \( -name "*.toml" -o -name "*.rs" -o -name "*.org" \) \
   -not -path "*/target/*" \
-  -exec sed -i '' "s/rust-template/${PROJECT_NAME}/g" {} +
+  -exec sed -i.bak \
+  -e "s/rust-template-spawn/${PROJECT_NAME}/g" \
+  -e "s/rust_template_spawn/${PROJECT_NAME//-/_}/g" {} +
 
-find . -type f \( -name "*.toml" -o -name "*.rs" -o -name "*.org" \) \
-  -not -path "*/target/*" \
-  -exec sed -i '' "s/rust_template/${PROJECT_NAME//-/_}/g" {} +
+# Remove the .bak copies.
+find . -type f \
+  \( -name "*.toml.bak" -o -name "*.rs.bak" -o -name "*.org.bak" \) \
+  -not -path "*/target/*" -delete
 #+end_src
 
 ** 2. Update Cargo.toml Metadata

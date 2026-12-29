@@ -246,7 +246,7 @@ pub(super) fn resolve_kind(
     // The remaining kinds carry no spawn file paths.  They discover files
     // themselves, evaluate the flake, or take other parameters.
     CheckKind::FoundationFeature { .. }
-    | CheckKind::NoStaleLiteral
+    | CheckKind::NoPlaceholderName
     | CheckKind::PinsAgree
     | CheckKind::PinsCurrent
     | CheckKind::CrateTomlPathEquals { .. }

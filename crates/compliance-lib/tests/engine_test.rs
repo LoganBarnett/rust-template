@@ -86,7 +86,7 @@ rust-template-foundation = { workspace = true, features = ["cli"] }
   std::fs::copy(repo_root().join("template/llms.org"), dir.join("llms.org"))
     .unwrap();
   // Valid provenance that declares the custom-named cli-role crate.  It opts
-  // out of the stale-literal check and the two devShell-marker checks.  This
+  // out of the placeholder-name check and the two devShell-marker checks.  This
   // fixture's flake.nix is a stub with no outputs, so `nix eval` of its
   // devShells would fail.  test-crate-add.sh runs those checks against real
   // emissions instead.
@@ -98,7 +98,7 @@ rust-template-foundation = { workspace = true, features = ["cli"] }
     "app": { "release-binary": true, "type": "cli" }
   },
   "compliance-ignores": [
-    "no-stale-rust-template-literals",
+    "no-spawn-placeholder-name",
     "flake-default-devshell-marker",
     "flake-ci-devshell-marker"
   ]
@@ -156,7 +156,7 @@ fn minimal_spawn_yields_expected_outcomes_without_engine_errors() {
 
   // The opted-out check is reported as Ignored, not Pass.
   assert!(matches!(
-    outcome(spawn, "no-stale-rust-template-literals"),
+    outcome(spawn, "no-spawn-placeholder-name"),
     Verdict::Ignored { .. }
   ));
   // A copy of the template's llms.org passes its sections and every llms.org
@@ -279,7 +279,7 @@ fn undeclared_custom_crate_skips_role_checks_and_fails_the_schema() {
     r#"{
   "template_sync_hashes": ["abc"],
   "compliance-ignores": [
-    "no-stale-rust-template-literals",
+    "no-spawn-placeholder-name",
     "flake-default-devshell-marker",
     "flake-ci-devshell-marker"
   ]
@@ -367,7 +367,7 @@ fn declared_role_with_a_missing_directory_fails_loudly() {
     "provider": { "release-binary": true, "type": "server" }
   },
   "compliance-ignores": [
-    "no-stale-rust-template-literals",
+    "no-spawn-placeholder-name",
     "flake-default-devshell-marker",
     "flake-ci-devshell-marker"
   ]

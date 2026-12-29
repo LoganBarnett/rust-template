@@ -9,7 +9,7 @@ version = "0.0.0"
 edition = "2021"
 authors = ["Your Name <your.email@example.com>"]
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/yourusername/rust-template"
+repository = "https://github.com/yourusername/rust-template-spawn"
 
 [workspace.dependencies]
 # Foundation infrastructure crate (config, logging, health, metrics, auth).
@@ -80,7 +80,7 @@ openidconnect = { version = "3", features = ["reqwest"] }
 tower-sessions = { version = "0.15", features = ["memory-store"] }
 
 # Shared library
-rust-template-lib = { path = "crates/lib" }
+rust-template-spawn-lib = { path = "crates/lib" }
 # WORKSPACE_DEPS
 
 # ============================================================================

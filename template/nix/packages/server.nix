@@ -1,8 +1,8 @@
-# Crane-based derivation for the rust-template-server binary.
+# Crane-based derivation for the rust-template-spawn-server binary.
 # Called from flake.nix with: import ./server.nix { inherit craneLib commonArgs pkgs; }
 #
 # The package output is a single self-contained binary:
-#   $out/bin/rust-template-server — the server, with the compiled Elm
+#   $out/bin/rust-template-spawn-server - the server, with the compiled Elm
 #                                   frontend embedded into it.
 #
 # The frontend is built by the `elmFrontend` derivation below and handed to
@@ -36,7 +36,7 @@
   # `frontend` passthru below.
   elmVersion = pkgs.elmPackages.elm.version;
   elmFrontend = pkgs.stdenv.mkDerivation {
-    name = "rust-template-elm-frontend";
+    name = "rust-template-spawn-elm-frontend";
     src = ../../frontend;
     nativeBuildInputs = [pkgs.elmPackages.elm];
     passthru = {inherit elmVersion;};
@@ -65,8 +65,8 @@
 in
   craneLib.buildPackage (commonArgs
     // {
-      pname = "rust-template-server";
-      cargoExtraArgs = "-p rust-template-server";
+      pname = "rust-template-spawn-server";
+      cargoExtraArgs = "--package rust-template-spawn-server";
       # The server crate's build.rs reads this and forwards it to the
       # `rust_embed` `Frontend` type, which bakes the assets into the binary.
       # Referencing the derivation here also makes it a build dependency, so

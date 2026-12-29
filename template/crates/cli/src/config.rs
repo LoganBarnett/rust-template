@@ -1,5 +1,5 @@
 use rust_template_foundation::MergeConfig;
-use rust_template_lib::{LogFormat, LogLevel};
+use rust_template_spawn_lib::{LogFormat, LogLevel};
 
 #[derive(Debug, Clone, MergeConfig)]
 pub struct Config {

@@ -59,7 +59,17 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+1. A new spawn's ~llms.org~ and workflow comments name rust-template as the
+   template, where they used to name the spawn itself.
+2. Comments in a new spawn's crates name ~rust-template.json~, where they named
+   a file after the project.
 ** Breaking
+1. Compliance fails a spawn whose ~llms.org~ names the spawn as its own
+   template.  Copy the "Template compliance" section and the opening paragraph
+   of "Prose rules" from the template again.
+2. The ~no-stale-rust-template-literals~ check is now
+   ~no-spawn-placeholder-name~.  Rename it in ~compliance-ignores~ if the spawn
+   lists it.
 ** Maintenance
 ** Security
 * v0.161.0

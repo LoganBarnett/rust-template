@@ -278,9 +278,9 @@ when_role = "cli"
 # ── Hygiene ──────────────────────────────────────────────────────────
 
 [[check]]
-id = "no-stale-rust-template-literals"
-description = "No stale rust-template literals remain (foundation refs and the GitHub URL are allowed)."
-kind = "no-stale-literal"
+id = "no-spawn-placeholder-name"
+description = "No file still holds rust-template-spawn, the template's placeholder for the project's name."
+kind = "no-placeholder-name"
 
 # The header wraps across lines, so one multi-line string matches it whole.
 [[check]]

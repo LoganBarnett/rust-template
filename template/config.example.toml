@@ -1,10 +1,10 @@
-# Example configuration file for the rust-template binaries.
+# Example configuration file for the rust-template-spawn binaries.
 #
 # Each binary reads its own file, named by its app-name in rust-template.json.
 # The file is searched in order:
-#   1. --config, or $<app>_config such as $rust_template_server_config.
+#   1. --config, or $<app>_config such as $rust_template_spawn_server_config.
 #   2. $XDG_CONFIG_HOME/<app>/config.toml, by default
-#      ~/.config/rust-template-server/config.toml.
+#      ~/.config/rust-template-spawn-server/config.toml.
 #
 # Env-var names follow <app>_<flag> in lowercase.  See
 # crates/foundation/USAGE.org "Environment variables" for the rule.

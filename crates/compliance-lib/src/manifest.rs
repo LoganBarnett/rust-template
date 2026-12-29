@@ -54,9 +54,8 @@ pub enum CheckKind {
   FileContains { target: String, contains: String },
   /// Some `crates/**/Cargo.toml` enables the named foundation `feature`.
   FoundationFeature { feature: String },
-  /// No stale `rust-template` literals remain (foundation references and the
-  /// GitHub URL are expected and excluded).
-  NoStaleLiteral,
+  /// No file still holds the template's placeholder for the project's name.
+  NoPlaceholderName,
   /// `target` (an org document) contains the heading reached by the `section`
   /// path: a sequence of nested heading titles, outermost first.  A top-level
   /// heading is a one-element path; a longer path enforces nesting.
@@ -679,7 +678,7 @@ impl RawCheck {
       "foundation-feature" => CheckKind::FoundationFeature {
         feature: require(&id, &kind, "feature", feature)?,
       },
-      "no-stale-literal" => CheckKind::NoStaleLiteral,
+      "no-placeholder-name" => CheckKind::NoPlaceholderName,
       "section-exists" => CheckKind::SectionExists {
         target: require(&id, &kind, "target", target)?,
         section: require_path(&id, &kind, "section", section)?,

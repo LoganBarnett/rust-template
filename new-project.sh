@@ -112,47 +112,9 @@ cp -RP "$TEMPLATE_DIR/." "$OUTPUT/"
 rm -rf "$OUTPUT/crates/cli" "$OUTPUT/crates/server" "$OUTPUT/crates/lib"
 rm -rf "$OUTPUT/target"
 
-# Step 2: Global name substitution on skeleton files.
-PROJECT_NAME_UNDERSCORE="${PROJECT_NAME//-/_}"
-
-# Spawn pass: rust-template-spawn becomes the project name.  The template
-# spells the project's name this way where a bare rust-template would also
-# name the foundation.  It runs before the hyphen pass, which would leave
-# "<project>-spawn" behind.
-grep --recursive --files-with-matches 'rust-template-spawn' "$OUTPUT" 2> /dev/null |
-  while IFS= read -r f; do
-    sed_inplace "s/rust-template-spawn/$PROJECT_NAME/g" "$f"
-  done || true
-
-# Hyphen pass: rust-template → project name.  flake.lock is skipped because
-# its only rust-template is the foundation input's repository.  Nix discards
-# the pin of an input whose repository no longer matches flake.nix.
-grep -rl --exclude=flake.lock 'rust-template' "$OUTPUT" 2> /dev/null |
-  while IFS= read -r f; do
-    sed_inplace "s/rust-template/$PROJECT_NAME/g" "$f"
-  done || true
-
-# Underscore pass: rust_template → project name underscore form.
-grep -rl 'rust_template' "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/rust_template/$PROJECT_NAME_UNDERSCORE/g" "$f"
-done || true
-
-# Restore foundation crate references mangled by the global substitution.
-grep -rl "${PROJECT_NAME}-foundation" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/${PROJECT_NAME}-foundation/rust-template-foundation/g" "$f"
-done || true
-grep -rl "${PROJECT_NAME_UNDERSCORE}_foundation" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/${PROJECT_NAME_UNDERSCORE}_foundation/rust_template_foundation/g" "$f"
-done || true
-
-# Restore rust-template.json manifest references mangled by the global
-# substitution.  Unlike other rust-template names, the manifest keeps its
-# literal filename in every spawn.  So any <project>.json the substitution
-# produced from it is put back.  The template has no legitimate <project>.json
-# of its own, so this is unambiguous.
-grep -rl "${PROJECT_NAME}\.json" "$OUTPUT" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/${PROJECT_NAME}\.json/rust-template.json/g" "$f"
-done || true
+# Step 2: Name substitution on skeleton files.  The template spells the
+# project's name rust-template-spawn, and that is the only name replaced.
+replace_name "$OUTPUT" "$PLACEHOLDER_NAME" "$PROJECT_NAME"
 
 # Substitute the placeholder description if one was provided.
 if [[ -n "$DESCRIPTION" ]]; then
@@ -160,17 +122,6 @@ if [[ -n "$DESCRIPTION" ]]; then
     sed_inplace "s/Rust Template Spawn - Best-in-class Rust project setup/$DESCRIPTION/g" "$f"
   done || true
 fi
-
-# Restore all LoganBarnett/rust-template references mangled by the global
-# substitution.  This covers reusable workflow callers (trailing /), the
-# foundation crate's git URL (trailing .git), and the foundation flake
-# input URL (bare, ending with a quote).
-grep -rl "LoganBarnett/${PROJECT_NAME}" "$OUTPUT" 2> /dev/null |
-  while IFS= read -r f; do
-    sed_inplace "s|LoganBarnett/${PROJECT_NAME}/|LoganBarnett/rust-template/|g" "$f"
-    sed_inplace "s|LoganBarnett/${PROJECT_NAME}\\.git|LoganBarnett/rust-template.git|g" "$f"
-    sed_inplace "s|LoganBarnett/${PROJECT_NAME}\"|LoganBarnett/rust-template\"|g" "$f"
-  done || true
 
 # Write template provenance before adding crates so each crate-add invocation
 # can enrich it with that crate's workspace-inventory entry.  The hashes let
@@ -238,14 +189,11 @@ jq --arg repo "$PROJECT_NAME" \
 mv "$CONFIG.tmp" "$CONFIG"
 
 # ---------------------------------------------------------------------------
-# Format the emitted files.  Substitutions and crate-add expansions can
-# leave imports out of alphabetical order (e.g. `rust_template_lib::`
-# becomes `${project}_lib::` while `rust_template_foundation::` is
-# restored, so their relative ordering depends on the project's first
-# letter) and similar non-canonical residue that no amount of careful
-# template authoring can avoid.  Running treefmt here means spawned
-# projects come out formatter-clean, and `treefmt --ci` in their CI does
-# not trip on day-zero artifacts.
+# Format the emitted files.  The project's name differs in length and in sort
+# order from the placeholder it replaces.  An import of
+# `rust_template_spawn_lib` sorts after `rust_template_foundation`, and a
+# project named `app` belongs before it.  Running treefmt here hands the spawn
+# over formatter-clean, so `treefmt --ci` passes in its first CI run.
 #
 # `treefmt` and the per-language formatter binaries are expected on
 # PATH -- via the rust-template devShell, a system install, or however

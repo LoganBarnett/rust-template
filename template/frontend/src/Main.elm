@@ -133,7 +133,7 @@ update msg model =
 
 view : Model -> Browser.Document Msg
 view model =
-    { title = "rust-template"
+    { title = "rust-template-spawn"
     , body =
         [ main_ []
             [ nav []
@@ -154,7 +154,7 @@ viewPage model =
     case model.route of
         Home ->
             div []
-                [ h1 [] [ text "rust-template" ]
+                [ h1 [] [ text "rust-template-spawn" ]
                 , p [] [ text "Your application is running." ]
                 ]
 

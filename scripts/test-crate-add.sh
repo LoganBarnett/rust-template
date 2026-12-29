@@ -341,22 +341,28 @@ test_new_project_default() {
   # The flake builds both binary crates.
   assert_flake_crates "$dir" "cli server" || return 1
 
-  # The flake carries the project's name and description.  The template spells
-  # the name rust-template-spawn, which the plain rust-template substitution
-  # would turn into test-app-spawn.
+  # The flake carries the project's name and description.
   assert_file_contains "$dir/flake.nix" 'name = "test-app";' || return 1
   assert_file_contains "$dir/flake.nix" \
     'description = "Test application";' || return 1
 
-  # No rust-template literals remain, except: the foundation crate
-  # (rust-template-foundation), any `<owner>/rust-template` git/flake/file
-  # reference (owner-agnostic so forks are not penalised, matching the
-  # no-stale-rust-template-literals compliance check), the
-  # rust-template.json manifest, which keeps its literal filename in a spawn,
-  # and the foundation input's repository in flake.lock.
-  local allowed='rust-template-foundation\|/rust-template\|rust-template\.json'
-  allowed+='\|"repo": "rust-template"'
-  assert_no_occurrence "$dir" "rust-template" "$allowed" || return 1
+  # Neither spelling of the placeholder survives.  Nor does the placeholder
+  # description, which --description replaces.
+  assert_no_occurrence "$dir" "rust-template-spawn" || return 1
+  assert_no_occurrence "$dir" "rust_template_spawn" || return 1
+  assert_no_occurrence "$dir" "Rust Template Spawn" || return 1
+
+  # rust-template names the upstream, so it reaches the spawn as written.  Each
+  # pattern is one token.  No formatter can wrap a token.
+  assert_file_contains "$dir/llms.org" \
+    '\[\[https://github.com/LoganBarnett/rust-template\]\[rust-template\]\]' ||
+    return 1
+  assert_file_contains "$dir/llms.org" "rust-template's" || return 1
+  assert_file_contains "$dir/.github/workflows/dependency-bump.yml" \
+    "rust-template's" || return 1
+  assert_no_occurrence "$dir" "LoganBarnett/test-app" || return 1
+  # The manifest keeps its file name in every spawn.
+  assert_no_occurrence "$dir" "test-app\.json" || return 1
 
   # Package names match test-app-{cli,server,lib}.
   assert_file_contains "$dir/crates/cli/Cargo.toml" 'name = "test-app-cli"'
