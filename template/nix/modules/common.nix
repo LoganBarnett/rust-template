@@ -1,4 +1,4 @@
-# Shared seam for the rust-template-server NixOS and nix-darwin
+# Shared seam for the rust-template-spawn-server NixOS and nix-darwin
 # modules.  Both platform entrypoints (`./nixos-server.nix` and
 # `./darwin-server.nix`) merge this module in via their `imports`
 # lists, so any declaration added here applies on both platforms.

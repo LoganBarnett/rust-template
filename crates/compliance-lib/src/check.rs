@@ -22,6 +22,7 @@ mod elm_frontend;
 mod html_element;
 mod module_evaluates;
 mod nix_call;
+mod placeholder_name;
 mod provenance_schema;
 mod role_paths;
 mod template_paragraphs_in_order;
@@ -105,7 +106,9 @@ pub fn run_check(check: &Check, ctx: &SpawnContext) -> Verdict {
     CheckKind::FoundationFeature { feature } => {
       foundation_feature(ctx.dir, feature)
     }
-    CheckKind::NoStaleLiteral => no_stale_literal(ctx.dir),
+    CheckKind::NoPlaceholderName => {
+      placeholder_name::no_placeholder_name(ctx.dir)
+    }
     CheckKind::SectionExists { target, section } => {
       section_exists(ctx.dir, target, section)
     }
@@ -451,20 +454,6 @@ fn foundation_feature(dir: &Path, feature: &str) -> Verdict {
   } else {
     Verdict::Fail {
       detail: format!("no crate enables the foundation \"{feature}\" feature"),
-    }
-  }
-}
-
-fn no_stale_literal(dir: &Path) -> Verdict {
-  let offenders = stale_literals(dir);
-  if offenders.is_empty() {
-    Verdict::Pass
-  } else {
-    Verdict::Fail {
-      detail: format!(
-        "stale rust-template literals in: {}",
-        offenders.join(", ")
-      ),
     }
   }
 }
@@ -1948,52 +1937,6 @@ fn foundation_feature_present(dir: &Path, feature: &str) -> bool {
     })
 }
 
-/// Source-like files that still mention the bare `rust-template` literal,
-/// excluding the expected foundation references and the GitHub URL.  Lockfiles
-/// are excluded by extension (`.lock` is not in the scanned set); the
-/// provenance file and the review tool's record are excluded by name.
-fn stale_literals(dir: &Path) -> Vec<String> {
-  const SCANNED: [&str; 6] = ["rs", "toml", "nix", "yml", "yaml", "json"];
-  let mut offenders = Vec::new();
-  for path in walk_files(dir) {
-    let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    if !SCANNED.contains(&extension) {
-      continue;
-    }
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-    // A spawn that has run `just review` would be flagged for its review
-    // record: review.json (and the review.json.* temp file its atomic write
-    // leaves briefly) carries the reviewer's prose, which quotes conventions
-    // that name rust-template.  It is machine-local, gitignored state rather
-    // than emitted content, so it is skipped by name; the name pairs with
-    // RECORD_PREFIX in crates/review-lib/src/worktree.rs.
-    if name == "rust-template.json" || name.starts_with("review.json") {
-      continue;
-    }
-    let FileRead::Found(text) = read_file(&path) else {
-      continue;
-    };
-    let stale = text.lines().any(|line| {
-      line.contains("rust-template")
-        && !line.contains("rust-template-foundation")
-        // Any `<owner>/rust-template` reference — the foundation git URL or
-        // flake input under any fork's owner — and a `file://` path to an
-        // on-disk rust-template both spell "/rust-template"; neither is a stale
-        // substitution.  See tasks.org for full fork support.
-        && !line.contains("/rust-template")
-        // The `rust-template.json` manifest keeps its literal filename in every
-        // spawn (the reusable release workflow and the emitted flake.nix both
-        // read it by name), so a reference to it — with or without a leading
-        // path — is not a stale substitution.
-        && !line.contains("rust-template.json")
-    });
-    if stale {
-      offenders.push(relative_display(dir, &path));
-    }
-  }
-  offenders
-}
-
 /// The regular files under `root`, recursively, skipping symlinks and the VCS
 /// and build directories.
 ///
@@ -2426,19 +2369,6 @@ mod tests {
       line_present(dir.path(), "absent.org", "@README.org"),
       Verdict::Fail { .. }
     ));
-  }
-
-  #[test]
-  fn stale_literals_skips_the_review_record_by_name() {
-    let dir = tempfile::tempdir().unwrap();
-    let prose = "{\"fix\": \"rust-template asks for a why-comment\"}\n";
-    for name in ["review.json", "review.json.tmp1", "other.json"] {
-      std::fs::write(dir.path().join(name), prose).unwrap();
-    }
-    // The record and its temp file are machine-local state, not emitted
-    // content; the sibling with the same text is the stale literal the check
-    // exists to catch.
-    assert_eq!(stale_literals(dir.path()), vec!["other.json".to_string()]);
   }
 
   #[cfg(unix)]

@@ -34,13 +34,18 @@ Quick rename example:
 # Example: rename to "my-app"
 PROJECT_NAME="my-app"
 
+# A suffix joined to -i edits in place on both GNU and BSD sed.  Each edited
+# file leaves a .bak copy beside it.  BSD sed has no long form for -i or -e.
 find . -type f \( -name "*.toml" -o -name "*.rs" -o -name "*.org" \) \
   -not -path "*/target/*" \
-  -exec sed -i '' "s/rust-template/${PROJECT_NAME}/g" {} +
+  -exec sed -i.bak \
+  -e "s/rust-template-spawn/${PROJECT_NAME}/g" \
+  -e "s/rust_template_spawn/${PROJECT_NAME//-/_}/g" {} +
 
-find . -type f \( -name "*.toml" -o -name "*.rs" -o -name "*.org" \) \
-  -not -path "*/target/*" \
-  -exec sed -i '' "s/rust_template/${PROJECT_NAME//-/_}/g" {} +
+# Remove the .bak copies.
+find . -type f \
+  \( -name "*.toml.bak" -o -name "*.rs.bak" -o -name "*.org.bak" \) \
+  -not -path "*/target/*" -delete
 #+end_src
 
 Don't forget to update:
@@ -182,7 +187,7 @@ Nothing is lost.  Stage the whole file and commit again to settle it.
 To install the hooks manually (if needed):
 
 #+begin_src sh :exports code
-cargo test --package rust-template-lib
+cargo test --package rust-template-spawn-lib
 #+end_src
 
 ** Adding New Dependencies

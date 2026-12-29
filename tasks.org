@@ -2457,7 +2457,12 @@ Probe outcome (recorded from the first live runs, 2026-07-31):
   the package version in =nix/lib/mkCiShell.nix= and =nix/dependency-bump.nix=
   if it lags.
 
-* TODO Stop new-project.sh mangling prose mentions of rust-template in emitted docs
+* DONE Stop new-project.sh mangling prose mentions of rust-template in emitted docs
+
+Fixed.  The template spells the project =rust-template-spawn=, and the scripts
+replace that name alone.  =rust-template= reaches a spawn as written.  The
+=llms.org= paragraph checks fail a spawn that still names itself as the
+template.  The report below is kept as it was filed.
 
 Emitted docs lose every narrative mention of rust-template.  The emitter renames
 =rust-template= to the project name everywhere.  That is right for package and
@@ -2558,12 +2563,9 @@ Settled design decisions:
   checkout, and the Nix build passes =self.rev=.  =project new= records it in
   =template_sync_hashes=.  That also answers [[*Decide what ~pins-current~ should compare against][the pins-current question]].  A
   spawn's pins should equal the revision of the CLI its dev shell provides.
-- *One substitution pass with a protected set* replaces the rename-then-restore
-  dance.  =rust-template= and =rust_template= become the project name everywhere
-  except a fixed set.  The set is =rust-template-foundation=,
-  =rust-template.json=, and =<owner>/rust-template= references.  Design it with
-  [[*Stop new-project.sh mangling prose mentions of rust-template in emitted docs]]
-  in view.
+- *One substitution pass on the placeholder.* =project new= replaces
+  =rust-template-spawn= and its underscore spelling, as =new-project.sh= does.
+  Nothing else is replaced, so no name needs protecting.
 - *Spawns are born with a lockfile.* =project new= runs =cargo
   generate-lockfile= once the crate set settles.  That closes
   [[*Emit spawns with a complete, self-consistent Cargo.lock]].

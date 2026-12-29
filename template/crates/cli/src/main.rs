@@ -1,4 +1,4 @@
-//! rust-template-cli — entry point.
+//! rust-template-spawn-cli — entry point.
 //!
 //! The `#[foundation_main]` macro handles CLI parsing, config
 //! resolution, and logging init.  This file only contains the

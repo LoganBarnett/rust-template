@@ -1,5 +1,5 @@
 [package]
-name = "rust-template-lib"
+name = "rust-template-spawn-lib"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

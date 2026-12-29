@@ -17,6 +17,18 @@ have their own =CONTRIBUTING.org= with project-specific conventions.
 The repository root holds only the scripts =README.org= tells a user to run.
 Every other script lives in =scripts/=.
 
+* Template conventions
+
+In =template/=, the name =rust-template-spawn= stands for the spawn's project.
+=new-project.sh= and =crate-add.sh= replace it and its underscore spelling,
+=rust_template_spawn=.  They replace nothing else.
+
+The name =rust-template= always means this repository.  Write it wherever
+emitted text refers to the template, the foundation, or a reusable workflow.
+
+No check can tell which of the two an author meant in prose.  A wrong name in
+code fails the emission tests.  Those tests build a fresh spawn.
+
 * Development environment
 
 Enter the Nix dev shell before running any commands:

@@ -1,5 +1,5 @@
 [package]
-name = "rust-template-cli"
+name = "rust-template-spawn-cli"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -8,12 +8,12 @@ repository.workspace = true
 publish = []
 
 [[bin]]
-name = "rust-template-cli"
+name = "rust-template-spawn-cli"
 path = "src/main.rs"
 
 [dependencies]
 rust-template-foundation = { workspace = true, features = ["cli"] }
-rust-template-lib = { workspace = true }
+rust-template-spawn-lib = { workspace = true }
 clap = { workspace = true }
 tracing = { workspace = true }
 serde = { workspace = true }

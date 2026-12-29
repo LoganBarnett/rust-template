@@ -1,6 +1,7 @@
 //! The `template-paragraphs-in-order` kind.  Every paragraph of a template
 //! section appears whole in the spawn's same section, in the same order.
 
+use super::placeholder_name::renamed;
 use super::{read_file, FileRead, Verdict};
 use crate::org;
 use std::path::Path;
@@ -103,20 +104,10 @@ fn spawn_verdict(
     })
 }
 
-/// Whether spawn paragraph `found` is template paragraph `wanted`.  The two
-/// may differ by the project-name substitution `new-project.sh` makes.  A
-/// project name that also occurs as an ordinary word in the paragraph defeats
-/// the reversal.  That takes a name like `lib`, so it is accepted.
+/// Whether spawn paragraph `found` is template paragraph `wanted` as
+/// `new-project.sh` emits it for `project`.
 fn same_paragraph(wanted: &str, found: &str, project: &str) -> bool {
-  wanted == found || wanted == unrenamed(found, project)
-}
-
-/// `text` with the project name turned back into `rust-template`, and its
-/// underscore form into `rust_template`.
-fn unrenamed(text: &str, project: &str) -> String {
-  text
-    .replace(project, "rust-template")
-    .replace(&project.replace('-', "_"), "rust_template")
+  found == renamed(wanted, project)
 }
 
 /// The first words of `paragraph`, marked when cut short.
@@ -242,8 +233,8 @@ Our own detail.
   }
 
   #[test]
-  fn a_renamed_project_passes() {
-    // new-project.sh wrote the project name over rust-template.
+  fn a_spawn_that_names_itself_as_the_upstream_fails() {
+    // rust-template names the upstream, so the spawn's name is wrong there.
     let spawn = r#"
 * Rules
 
@@ -255,31 +246,48 @@ Second rule, from my-demo.
 
 Third rule.
 "#;
-    assert!(matches!(rules(spawn, "my-demo"), Verdict::Pass));
+    let detail = fail_detail(rules(spawn, "my-demo"));
+    assert!(detail.contains("paragraph 2 of 3"), "{detail}");
   }
 
-  #[test]
-  fn the_underscore_form_is_renamed_too() {
+  /// Run the check on the "Crates" section, with `template` as the template's
+  /// `llms.org` and `spawn` as the spawn's.
+  fn crates(template: &str, spawn: &str, project: &str) -> Verdict {
     let root = tempfile::tempdir().unwrap();
     let checkout = root.path().join("checkout");
     std::fs::create_dir_all(checkout.join("template")).unwrap();
-    std::fs::write(
-      checkout.join("template/llms.org"),
-      "* Crates\n\nImport rust_template_lib from rust-template.\n",
+    std::fs::write(checkout.join("template/llms.org"), template).unwrap();
+    std::fs::write(root.path().join("llms.org"), spawn).unwrap();
+    template_paragraphs_in_order(
+      root.path(),
+      &checkout,
+      project,
+      "llms.org",
+      &["Crates".to_string()],
     )
-    .unwrap();
-    std::fs::write(
-      root.path().join("llms.org"),
-      "* Crates\n\nImport my_demo_lib from my-demo.\n",
-    )
-    .unwrap();
+  }
+
+  #[test]
+  fn the_placeholder_matches_the_project_name_in_both_spellings() {
     assert!(matches!(
-      template_paragraphs_in_order(
-        root.path(),
-        &checkout,
+      crates(
+        "* Crates\n\nImport rust_template_spawn_lib from rust-template-spawn.\n",
+        "* Crates\n\nImport my_demo_lib from my-demo.\n",
         "my-demo",
-        "llms.org",
-        &["Crates".to_string()],
+      ),
+      Verdict::Pass
+    ));
+  }
+
+  #[test]
+  fn a_project_named_as_an_ordinary_word_passes() {
+    // Reversing the rename in the spawn's text would also rewrite the first
+    // "lib".  That word never was the project's name.
+    assert!(matches!(
+      crates(
+        "* Crates\n\nThe lib crate of rust-template-spawn is shared.\n",
+        "* Crates\n\nThe lib crate of lib is shared.\n",
+        "lib",
       ),
       Verdict::Pass
     ));

@@ -1,4 +1,4 @@
-# NixOS (Linux/systemd) module for the rust-template-server service.
+# NixOS (Linux/systemd) module for the rust-template-spawn-server service.
 # Thin wrapper around the foundation's mkNixosService helper.  See
 # mkDarwinService for the macOS/launchd equivalent.  Cross-platform
 # declarations live in `./common.nix`, which is imported below so
@@ -13,15 +13,15 @@
 #
 # Minimal usage (defaults to Unix domain socket):
 #
-#   inputs.rust-template.nixosModules.server
+#   inputs.rust-template-spawn.nixosModules.server
 #
-#   services.rust-template-server = {
+#   services.rust-template-spawn-server = {
 #     enable = true;
 #   };
 #
 # To use TCP instead:
 #
-#   services.rust-template-server = {
+#   services.rust-template-spawn-server = {
 #     enable = true;
 #     socket = null;
 #     port   = 8080;
@@ -29,7 +29,7 @@
 #
 # To hand the service a config file rendered by Nix:
 #
-#   services.rust-template-server = {
+#   services.rust-template-spawn-server = {
 #     enable = true;
 #     configFile = (pkgs.formats.toml {}).generate "config.toml" {
 #       greeting = "hello";
@@ -43,7 +43,7 @@
 # To reference the socket from a reverse proxy (e.g. nginx):
 #
 #   locations."/".proxyPass =
-#     "http://unix:${config.services.rust-template-server.socket}";
+#     "http://unix:${config.services.rust-template-spawn-server.socket}";
 #
 # Note: when using socket mode the reverse proxy user must be a member
 # of the service group (cfg.group) so it can connect to the socket.

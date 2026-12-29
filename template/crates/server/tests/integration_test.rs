@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 #[tokio::test]
 async fn test_config_no_oidc() {
-  use rust_template_server::config::{CliRaw, Config, OidcCliFields};
+  use rust_template_spawn_server::config::{CliRaw, Config, OidcCliFields};
 
   let cli = CliRaw {
     log_level: None,
@@ -32,7 +32,7 @@ async fn test_config_no_oidc() {
 
 #[tokio::test]
 async fn test_config_full_oidc() {
-  use rust_template_server::config::{CliRaw, Config, OidcCliFields};
+  use rust_template_spawn_server::config::{CliRaw, Config, OidcCliFields};
 
   let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/fixtures/oidc-client-secret");
@@ -59,7 +59,7 @@ async fn test_config_full_oidc() {
 
 #[tokio::test]
 async fn test_config_partial_oidc_errors() {
-  use rust_template_server::config::{CliRaw, Config, OidcCliFields};
+  use rust_template_spawn_server::config::{CliRaw, Config, OidcCliFields};
 
   let cli = CliRaw {
     log_level: None,
@@ -84,7 +84,7 @@ async fn test_config_partial_oidc_errors() {
 
 #[tokio::test]
 async fn test_config_oidc_without_base_url_errors() {
-  use rust_template_server::config::{CliRaw, Config, OidcCliFields};
+  use rust_template_spawn_server::config::{CliRaw, Config, OidcCliFields};
 
   let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/fixtures/oidc-client-secret");

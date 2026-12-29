@@ -108,9 +108,6 @@ if [[ -z "$PROJECT_NAME" ]]; then
   fi
 fi
 
-PROJECT_NAME_UNDERSCORE="${PROJECT_NAME//-/_}"
-CRATE_NAME_UNDERSCORE="${CRATE_NAME//-/_}"
-
 # Fail if the crate directory already exists.
 if [[ -d "$PROJECT_DIR/crates/$CRATE_NAME" ]]; then
   echo "Error: crate directory already exists: $PROJECT_DIR/crates/$CRATE_NAME" >&2
@@ -133,37 +130,14 @@ cp -RP "$TEMPLATE_DIR/crates/$CRATE_TYPE/" "$PROJECT_DIR/crates/$CRATE_NAME/"
 # -f is --force but it doesn't exist in BSD rm.
 rm -f "$PROJECT_DIR/crates/$CRATE_NAME/workspace-deps.toml"
 
-# Step 4: Name substitution within the copied crate only.
-# Order matters: most-specific patterns first to avoid partial matches.
+# Step 4: Name substitution within the copied crate only.  The package name is
+# replaced before the project name.  A cli crate named worker turns
+# rust-template-spawn-cli into <project>-worker.  The project pass alone would
+# make it <project>-cli.
 crate_dir="$PROJECT_DIR/crates/$CRATE_NAME"
-
-# 4a: rust-template-$TYPE → $PROJECT_NAME-$NAME (package/binary names)
-grep -rl "rust-template-${CRATE_TYPE}" "$crate_dir" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/rust-template-${CRATE_TYPE}/${PROJECT_NAME}-${CRATE_NAME}/g" "$f"
-done || true
-
-# 4b: rust_template_$TYPE → ${PROJECT_NAME_UNDERSCORE}_${NAME_UNDERSCORE} (Rust identifiers)
-grep -rl "rust_template_${CRATE_TYPE}" "$crate_dir" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/rust_template_${CRATE_TYPE}/${PROJECT_NAME_UNDERSCORE}_${CRATE_NAME_UNDERSCORE}/g" "$f"
-done || true
-
-# 4c: rust-template → $PROJECT_NAME (project-level refs like config file name)
-grep -rl 'rust-template' "$crate_dir" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/rust-template/${PROJECT_NAME}/g" "$f"
-done || true
-
-# 4d: rust_template → $PROJECT_NAME_UNDERSCORE (project-level Rust identifiers)
-grep -rl 'rust_template' "$crate_dir" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/rust_template/${PROJECT_NAME_UNDERSCORE}/g" "$f"
-done || true
-
-# 4e: Restore foundation crate references mangled by the substitutions above.
-grep -rl "${PROJECT_NAME}-foundation" "$crate_dir" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/${PROJECT_NAME}-foundation/rust-template-foundation/g" "$f"
-done || true
-grep -rl "${PROJECT_NAME_UNDERSCORE}_foundation" "$crate_dir" 2> /dev/null | while IFS= read -r f; do
-  sed_inplace "s/${PROJECT_NAME_UNDERSCORE}_foundation/rust_template_foundation/g" "$f"
-done || true
+replace_name "$crate_dir" \
+  "$PLACEHOLDER_NAME-$CRATE_TYPE" "$PROJECT_NAME-$CRATE_NAME"
+replace_name "$crate_dir" "$PLACEHOLDER_NAME" "$PROJECT_NAME"
 
 # Step 5: Insert member into Cargo.toml workspace members list.
 sed_inplace "/# CRATE_MEMBERS/i\\
@@ -211,7 +185,7 @@ merge_workspace_dep() {
   local entry="$1"
   local dep_name
   dep_name=$(printf '%s\n' "$entry" | head --lines=1 | sed 's/[[:space:]]*=.*//')
-  local substituted_dep_name="${dep_name//rust-template/$PROJECT_NAME}"
+  local substituted_dep_name="${dep_name//$PLACEHOLDER_NAME/$PROJECT_NAME}"
   if grep --quiet "^${dep_name}[[:space:]]*=" "$PROJECT_DIR/Cargo.toml" 2> /dev/null ||
     grep --quiet "^${substituted_dep_name}[[:space:]]*=" "$PROJECT_DIR/Cargo.toml" 2> /dev/null; then
     return 0
@@ -219,7 +193,7 @@ merge_workspace_dep() {
   # awk inserts the entry because sed's `i` takes one line at a time.  The
   # entry travels through the environment so no quote inside it can break
   # the program.
-  ENTRY="${entry//rust-template/$PROJECT_NAME}" awk '
+  ENTRY="${entry//$PLACEHOLDER_NAME/$PROJECT_NAME}" awk '
     /# WORKSPACE_DEPS/ { print ENVIRON["ENTRY"] }
     { print }
   ' "$PROJECT_DIR/Cargo.toml" > "$PROJECT_DIR/Cargo.toml.tmp"

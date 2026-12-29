@@ -1,5 +1,5 @@
 [package]
-name = "rust-template-server"
+name = "rust-template-spawn-server"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -8,16 +8,16 @@ repository.workspace = true
 publish = []
 
 [lib]
-name = "rust_template_server"
+name = "rust_template_spawn_server"
 path = "src/lib.rs"
 
 [[bin]]
-name = "rust-template-server"
+name = "rust-template-spawn-server"
 path = "src/main.rs"
 
 [dependencies]
 rust-template-foundation = { workspace = true, features = ["auth"] }
-rust-template-lib = { workspace = true }
+rust-template-spawn-lib = { workspace = true }
 clap = { workspace = true }
 tracing = { workspace = true }
 serde = { workspace = true }

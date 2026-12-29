@@ -326,7 +326,7 @@ A git worktree goes in ~../<repo>.worktrees/<branch>~.  It never goes inside the
 clone.
 
 #+begin_src sh :results none :exports code
-git worktree add -b <branch> ../rust-template.worktrees/<branch> main
+git worktree add -b <branch> ../<repo>.worktrees/<branch> main
 #+end_src
 
 ~-b~ creates the branch and has no long form.  Run ~git worktree add~ directly.

@@ -4,7 +4,7 @@ use rust_template_foundation::config::{
 };
 use rust_template_foundation::server::runner::{ServerApp, ServerRunConfig};
 use rust_template_foundation::{env_name, CliApp, MergeConfig};
-use rust_template_lib::{LogFormat, LogLevel};
+use rust_template_spawn_lib::{LogFormat, LogLevel};
 use serde::Deserialize;
 use std::path::PathBuf;
 use tokio_listener::ListenerAddress;

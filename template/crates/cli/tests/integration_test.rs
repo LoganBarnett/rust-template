@@ -14,14 +14,14 @@ fn get_binary_path() -> PathBuf {
   // Navigate from the test executable to the binary
   path.pop(); // remove test executable name
   path.pop(); // remove deps dir
-  path.push("rust-template-cli");
+  path.push("rust-template-spawn-cli");
 
   // If the binary doesn't exist in release, try debug
   if !path.exists() {
     path.pop();
     path.pop();
     path.push("debug");
-    path.push("rust-template-cli");
+    path.push("rust-template-spawn-cli");
   }
 
   path
@@ -48,8 +48,9 @@ fn test_help_flag() {
     Err(e) => {
       if e.kind() == std::io::ErrorKind::NotFound {
         eprintln!(
-                    "Binary not found. Please build the project first with: cargo build -p rust-template-cli"
-                );
+          "Binary not found. Please build the project first with: \
+           cargo build --package rust-template-spawn-cli"
+        );
       }
       panic!("Failed to execute binary: {}", e);
     }
@@ -72,16 +73,17 @@ fn test_version_flag() {
       // rust-template.json and also drives the env-var prefix.  The version
       // line reads "<app> <version>".
       assert!(
-        stdout.contains("rust-template"),
-        "Expected version text to contain 'rust-template', got: {}",
+        stdout.contains("rust-template-spawn"),
+        "Expected version text to contain 'rust-template-spawn', got: {}",
         stdout
       );
     }
     Err(e) => {
       if e.kind() == std::io::ErrorKind::NotFound {
         eprintln!(
-                    "Binary not found. Please build the project first with: cargo build -p rust-template-cli"
-                );
+          "Binary not found. Please build the project first with: \
+           cargo build --package rust-template-spawn-cli"
+        );
       }
       panic!("Failed to execute binary: {}", e);
     }
@@ -104,8 +106,9 @@ fn test_basic_execution() {
     Err(e) => {
       if e.kind() == std::io::ErrorKind::NotFound {
         eprintln!(
-                    "Binary not found. Please build the project first with: cargo build -p rust-template-cli"
-                );
+          "Binary not found. Please build the project first with: \
+           cargo build --package rust-template-spawn-cli"
+        );
       }
       panic!("Failed to execute binary: {}", e);
     }
@@ -131,8 +134,9 @@ fn test_with_name_argument() {
     Err(e) => {
       if e.kind() == std::io::ErrorKind::NotFound {
         eprintln!(
-                    "Binary not found. Please build the project first with: cargo build -p rust-template-cli"
-                );
+          "Binary not found. Please build the project first with: \
+           cargo build --package rust-template-spawn-cli"
+        );
       }
       panic!("Failed to execute binary: {}", e);
     }

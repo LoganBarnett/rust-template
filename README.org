@@ -314,9 +314,10 @@ Public library published to crates.io:
 * What the script does
 
 1. Copies =template/= to the destination.
-2. Substitutes every occurrence of =rust-template= with the project name
+2. Substitutes the placeholder name =rust-template-spawn= with the project name
    throughout all files (including =Cargo.toml=, =Cargo.lock=, =flake.nix=,
-   source files, and documentation).
+   source files, and documentation).  The name =rust-template= names this
+   template.  It is left alone.
 3. If a description is provided, substitutes the placeholder description in
    project metadata.
 4. Adds the lib crate and each binary crate named in =--crates=.  Each lands in
