@@ -180,6 +180,9 @@
                 CROSS_FIXTURE_ASOUND_LIBDIR = "${pkgs.alsa-lib}/lib";
               };
             })
+          # The fixture's auth stack links aws-lc-sys, a C library.  The static
+          # musl toolchain has to compile and link it like every other target.
+          // foundationLib.mkMuslPackages fixtureArgs
           # A regression in the llvm-mingw C toolchain or its import-library
           # wiring fails this build.  The fixture's windows `ring` dependency
           # and its winmm link exercise both.

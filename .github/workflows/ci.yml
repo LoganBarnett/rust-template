@@ -119,10 +119,13 @@ jobs:
         with:
           save-store: "false"
 
-      - name: Build the cross-fixture gnu-portable variant
+      # The static musl variant rides along.  Its auth stack links aws-lc-sys, a
+      # C library that mkMuslPackages has to compile with a musl toolchain.
+      - name: Build the cross-fixture gnu-portable and musl variants
         run: |
           nix build --no-link --print-out-paths \
-            '.#packages.x86_64-linux.cross-fixture-gnu'
+            '.#packages.x86_64-linux.cross-fixture-gnu' \
+            '.#packages.x86_64-linux.cross-fixture-musl'
 
   # Guards mkWindowsCrossPackages against the Windows-cross paths the pure-Rust
   # release crate (compliance-cli) never exercises: a C-compiling dependency

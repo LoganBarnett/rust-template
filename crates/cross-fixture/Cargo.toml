@@ -18,44 +18,21 @@ path = "src/main.rs"
 # in main so the dependency is not dead weight.
 tap = { workspace = true }
 
+# The auth archetype's cross-compile shape, on every target the fixture builds.
+# foundation's `auth` feature pulls the JWKS/OIDC TLS stack.  That stack's
+# rustls provider is aws-lc-rs, whose aws-lc-sys is a C library every cross
+# toolchain has to compile and link.  `auth` also turns on `server`, so a
+# Unix-only dependency slipped into the server feature fails the Windows build,
+# as sd-notify once did.
+rust-template-foundation = { workspace = true, features = ["auth"] }
+
 # The C-compiling dependency that guards the cross helpers' C toolchains.
 # ring's build script compiles C and assembly for the target, which — for a
 # cross target — runs in crane's deps-only `cargo check` phase, the exact place
 # a host-cc fallback broke before the CC/CXX cross vars were set.  It is gated
-# to the macos and windows targets so it is compiled only in the darwin-cross
-# build (via zig) and the gnullvm windows build (via llvm-mingw); the native and
-# static-musl builds never pull it and pay nothing.
+# to the macos and windows targets, the only ones whose `report` calls it.
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 ring = "0.17"
-
-# The server archetype's cross-compile shape.  A spawned server pulls this
-# foundation crate with the `server` feature, which brings the systemd
-# integration (Unix-only, so a Windows build compiles the no-op stubs in
-# foundation's src/server/systemd.rs rather than sd-notify and
-# tracing-journald), tokio-listener, axum, and the embedded frontend.
-# Compiling that feature here for the Windows targets guards that the server
-# cross-compiles, so a future Unix-only dependency slipped into the server
-# feature — as sd-notify once was — fails this build rather than only a real
-# server's.  Windows only: the darwin/gnu fixture variants and the Linux CI
-# host's native build do not pull it.
-[target.'cfg(target_os = "windows")'.dependencies]
-rust-template-foundation = { workspace = true, features = ["server"] }
-
-# The auth archetype's cross-compile shape, guarded on darwin specifically.
-# foundation's `auth` feature pulls the JWKS/OIDC TLS stack (axum-jwt-auth +
-# reqwest + rustls), which must resolve rustls to ring, not aws-lc-rs:
-# aws-lc-sys is a C library whose build panics under zig cross-compilation to
-# darwin (and is unresolved upstream for aarch64-apple-darwin).  Compiling
-# `auth` here for the darwin targets guards that a regression re-introducing
-# aws-lc-sys — e.g. axum-jwt-auth's aws-lc-rs-enabling default features
-# drifting back on — fails this fixture build rather than a downstream auth
-# server's darwin release CI.  Darwin is the sharp guard because that is where
-# aws-lc-sys breaks; the earlier claim that the auth stack "is pure-Rust and
-# already cross-compiles" was false (rustls' default provider is the aws-lc-rs
-# C library).  macOS only: the windows/gnu fixture variants and the Linux
-# host's native build do not pull it.
-[target.'cfg(target_os = "macos")'.dependencies]
-rust-template-foundation = { workspace = true, features = ["auth"] }
 
 # The mkGnuPortablePackages guard (linking libasound) deliberately uses NO Cargo
 # dependency: an `alsa-sys` crate would be active on the Linux CI host for every
