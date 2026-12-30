@@ -59,6 +59,11 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+** Breaking
+** Maintenance
+** Security
+* v0.163.0
+** Fixes
 1. The foundation ~auth~ feature builds without a deprecation warning against
    rustls 0.23.48 and later.
 2. A ~-musl~ build now links when a C dependency calls libc, because
@@ -72,8 +77,6 @@ outcome:
    install a provider itself.
 2. Foundation's ~auth~ feature no longer depends on reqwest 0.12.  A project
    that uses reqwest 0.12 without a TLS feature of its own must enable one.
-** Maintenance
-** Security
 * v0.162.0
 ** Fixes
 1. A new spawn's ~llms.org~ and workflow comments name rust-template as the
