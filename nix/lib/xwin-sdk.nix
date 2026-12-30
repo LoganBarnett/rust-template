@@ -28,9 +28,8 @@
 # every library filename is lowercased below — that resolves identically on
 # case-sensitive Linux and case-insensitive macOS, and the rename is
 # host-independent (same result everywhere, so the hash stays stable).  For
-# headers: they keep their original casing, and clang-cl's MS-compatibility mode
-# resolves the case at compile time for the rare C dependency that includes an
-# SDK header.
+# headers: they keep their original casing.  mkWindowsMsvcCrossPackages hands
+# clang-cl a case-insensitive overlay of them.
 #
 # The fetch is pinned at three points: the channel manifest, the SDK version,
 # and the CRT version.  A deliberate SDK update bumps the manifest URL and

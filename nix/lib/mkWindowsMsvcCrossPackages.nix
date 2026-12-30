@@ -70,6 +70,40 @@ else let
     "${xwinSdk}/sdk/include/shared"
   ];
   imsvcFlags = lib.concatMapStringsSep " " (d: "/imsvc${d}") includeDirs;
+  # A case-insensitive view of the SDK headers.  The SDK names them in mixed
+  # case, as in Windows.h.  C dependencies and the SDK's own headers include
+  # them in any case.  That fails on a case-sensitive store.  xwin-sdk.nix
+  # explains why the SDK derivation cannot carry xwin's symlinks.
+  headerOverlay =
+    pkgs.runCommand "xwin-msvc-sdk-header-overlay.yaml" {
+      # Writes the overlay.  clang reads it as YAML, and JSON is valid YAML.
+      nativeBuildInputs = [pkgs.jq];
+    } ''
+      find ${lib.escapeShellArgs includeDirs} -type f \
+        | jq --raw-input --slurp '
+          def directory: sub("/[^/]*$"; "");
+          {
+            version: 0,
+            "case-sensitive": false,
+            roots: (
+              split("\n")
+              | map(select(. != ""))
+              | sort
+              | group_by(directory)
+              | map({
+                  name: (.[0] | directory),
+                  type: "directory",
+                  contents: map({
+                    name: sub("^.*/"; ""),
+                    type: "file",
+                    "external-contents": .
+                  })
+                })
+            )
+          }
+        ' > "$out"
+    '';
+  headerFlags = "${imsvcFlags} -Xclang -ivfsoverlay -Xclang ${headerOverlay}";
   # The suffix is kept distinct from the gnullvm `-x86_64-windows` output so
   # both can coexist when a project ships each.  x86_64 only — see the header.
   msvcTargets = {
@@ -111,8 +145,8 @@ in
           "CC_${ccEnvTarget}" = "clang-cl";
           "CXX_${ccEnvTarget}" = "clang-cl";
           "AR_${ccEnvTarget}" = "llvm-lib";
-          "CFLAGS_${ccEnvTarget}" = "--target=${target} ${imsvcFlags}";
-          "CXXFLAGS_${ccEnvTarget}" = "--target=${target} ${imsvcFlags}";
+          "CFLAGS_${ccEnvTarget}" = "--target=${target} ${headerFlags}";
+          "CXXFLAGS_${ccEnvTarget}" = "--target=${target} ${headerFlags}";
           # A PE cannot run on the build host, so the test phase is skipped —
           # the same sources are gated by the native build and the workspace
           # test check in the same release.  Nothing to re-sign for Windows.

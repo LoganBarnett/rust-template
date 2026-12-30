@@ -80,6 +80,7 @@
 }: let
   lib = pkgs.lib;
   mkRustPackages = import ./mkRustPackages.nix;
+  zigCcWrappers = import ./zigCcWrappers.nix;
   # The rustc gnu target triple for each Linux system.  Systems absent here have
   # no portable gnu variant.  cargo-zigbuild sees the same triple with a `.2.17`
   # glibc-version suffix appended (below); rustc itself sees the plain triple,
@@ -117,22 +118,11 @@ in
     # nixpkgs' newest glibc — reintroducing a symbol version above the floor
     # through the C dependency.  Pointing CC/CXX at zig-cc wrappers pinned to
     # the same `.2.17` target keeps the C toolchain, and its glibc floor,
-    # identical in every phase.  These mirror the wrappers cargo-zigbuild writes
-    # internally, and it honours ours because it only sets its own when unset.
-    # zig is forced onto PATH so the wrapper works even under a build script
-    # that scrubs it.  `-target` is single-dash deliberately: zig's `cc` driver
-    # spells the target selector that way and offers no `--target` long form.
-    zigCcArgs = "-target ${zigCcTarget}";
-    zigCc = pkgs.writeShellScript "zigcc-${target}" ''
-      export PATH="${pkgs.zig}/bin:$PATH"
-      exec ${pkgs.cargo-zigbuild}/bin/cargo-zigbuild zig cc \
-        -- ${zigCcArgs} "$@"
-    '';
-    zigCxx = pkgs.writeShellScript "zigcxx-${target}" ''
-      export PATH="${pkgs.zig}/bin:$PATH"
-      exec ${pkgs.cargo-zigbuild}/bin/cargo-zigbuild zig c++ \
-        -- ${zigCcArgs} "$@"
-    '';
+    # identical in every phase.
+    zigWrappers = zigCcWrappers {
+      inherit pkgs target;
+      args = "-target ${zigCcTarget}";
+    };
     ccEnvTarget = lib.replaceStrings ["-"] ["_"] target;
     gnuArgs =
       commonArgs
@@ -145,10 +135,10 @@ in
         # gets via --target down to this same triple for cargo, so the paths
         # line up.
         CARGO_BUILD_TARGET = target;
-        # See the zigCc/zigCxx comment: route every phase's C compilation
+        # See the zigWrappers comment: route every phase's C compilation
         # through zig at the floored target, not just the final zigbuild.
-        "CC_${ccEnvTarget}" = "${zigCc}";
-        "CXX_${ccEnvTarget}" = "${zigCxx}";
+        "CC_${ccEnvTarget}" = "${zigWrappers.cc}";
+        "CXX_${ccEnvTarget}" = "${zigWrappers.cxx}";
         # A nixpkgs shared library handed in via buildInputs — libasound,
         # libpulse, libGL, … — is itself built against whatever glibc nixpkgs
         # currently ships, so it carries undefined references to symbols newer

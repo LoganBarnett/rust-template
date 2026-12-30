@@ -164,14 +164,14 @@ system = "x86_64-linux"
 suffix = "-aarch64-darwin"
 
 # Enabling foundation's `auth` feature *forces* Apple-framework linking (its
-# rustls-native-certs / platform-verifier stack links the Security,
-# SystemConfiguration, and CoreFoundation frameworks), so an auth spawn whose
-# darwin cross-build has no Apple SDK fails at link on the missing frameworks.
-# foundation.lib.mkFlake wires `appleSdk` (via foundation.lib.pkgsUnfreeFor) only
-# when `apple-frameworks` is true, so an auth spawn must set that flag.  It is
-# gated on the feature via `when_foundation_feature`: a spawn that runs a
-# server without auth links no frameworks, so the check skips rather than
-# demanding an SDK it does not need.
+# rustls-platform-verifier stack links the Security, SystemConfiguration, and
+# CoreFoundation frameworks), so an auth spawn whose darwin cross-build has no
+# Apple SDK fails at link on the missing frameworks.  foundation.lib.mkFlake
+# wires `appleSdk` (via foundation.lib.pkgsUnfreeFor) only when
+# `apple-frameworks` is true, so an auth spawn must set that flag.  It is gated
+# on the feature via `when_foundation_feature`: a spawn that runs a server
+# without auth links no frameworks, so the check skips rather than demanding an
+# SDK it does not need.
 [[check]]
 id = "auth-spawn-wires-apple-frameworks"
 description = "An auth-enabled spawn sets apple-frameworks=true in rust-template.json so its darwin cross-build links the Apple frameworks the auth TLS stack requires."

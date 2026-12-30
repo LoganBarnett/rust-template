@@ -1,13 +1,14 @@
 //! Regression fixture for the zig-linked cross/portable build helpers.  It
 //! deliberately exercises the link paths the template's own crates do not:
 //!
+//! - Every helper: foundation built with its `auth` feature.  That is the
+//!   JWKS/OIDC TLS stack (`axum-jwt-auth` + `reqwest` + `rustls`).  Its rustls
+//!   provider is aws-lc-rs, whose `aws-lc-sys` is a C library each cross
+//!   toolchain has to compile and link.
 //! - `mkDarwinCrossPackages` — a C-compiling dependency (`ring`, whose build
-//!   script compiles C/assembly in crane's deps-only phase), Apple framework
-//!   linking (`CoreFoundation`, resolved against the SDK's `.tbd` stubs), and
-//!   foundation built with its `auth` feature — the JWKS/OIDC TLS stack
-//!   (`axum-jwt-auth` + `reqwest` + `rustls`) whose rustls provider must stay
-//!   ring, not the aws-lc-rs C library (`aws-lc-sys`) that panics under zig
-//!   cross-compilation to darwin.  All gated to macos targets.
+//!   script compiles C/assembly in crane's deps-only phase) and Apple framework
+//!   linking (`CoreFoundation`, resolved against the SDK's `.tbd` stubs).  Both
+//!   gated to macos targets.
 //! - `mkGnuPortablePackages` — linking a nixpkgs shared library built against a
 //!   modern glibc (`libasound`).  Its undefined references to post-2.17 glibc
 //!   symbols are what the helper's `--allow-shlib-undefined` link flag has to
@@ -36,6 +37,11 @@
 //! for workspaces with C-compiling deps" and the mkGnuPortablePackages
 //! shared-library-link entries in tasks.org.
 
+use rust_template_foundation::auth::jwt::{
+  build_decoder, Decoder, JwtConfig, JwtError, ServiceClaims,
+};
+use std::future::Future;
+use std::pin::Pin;
 use tap::Tap as _;
 
 // One symbol per Apple framework linked by build.rs.  Referencing each from
@@ -53,25 +59,15 @@ extern "C" {
   fn AudioComponentFindNext();
 }
 
-// Reference `ring` (the C-compiling dependency), a CoreFoundation symbol (the
-// framework link), and foundation's `auth` JWKS decoder builder (the TLS/OIDC
-// cross-compile shape) so none is pruned from the build graph before linking.
+// Reference `ring` (the C-compiling dependency) and a CoreFoundation symbol
+// (the framework link) so neither is pruned from the build graph before
+// linking.
 #[cfg(target_os = "macos")]
 fn report() -> String {
   let digest = ring::digest::digest(&ring::digest::SHA256, b"cross-fixture");
   // SAFETY: CFAbsoluteTimeGetCurrent takes no arguments and returns a
   // CFTimeInterval (a plain f64); there is nothing to misuse.
   let now = unsafe { CFAbsoluteTimeGetCurrent() };
-  // Monomorphise foundation's JWKS decoder builder so the reqwest/rustls auth
-  // TLS stack is compiled and linked for the darwin target — the stack whose
-  // rustls provider must resolve to ring, never the aws-lc-rs C library that
-  // breaks this zig cross-build.  Held by reference through a black box so the
-  // optimiser cannot prune it; never called — the darwin fixture is built and
-  // signed, never run, so no crypto provider is registered.
-  let build_decoder = &rust_template_foundation::auth::jwt::build_decoder::<
-    rust_template_foundation::auth::jwt::ServiceClaims,
-  >;
-  std::hint::black_box(build_decoder);
   // Force the CoreAudio and AudioToolbox links (see the extern block): take
   // each symbol's address through a black box so it becomes an undefined
   // reference the linker must satisfy from the framework, without calling it —
@@ -141,7 +137,26 @@ fn report() -> String {
   "other: nothing to cross-link".to_string()
 }
 
+/// Foundation's JWKS decoder future as a trait object.
+///
+/// The vtable holds the future's `poll`, so building it compiles and links the
+/// JWKS client and its TLS stack, aws-lc-sys included.  A reference to
+/// `build_decoder` alone links none of it.
+fn decoder_future(
+  config: &JwtConfig,
+) -> Pin<Box<dyn Future<Output = Result<Decoder<ServiceClaims>, JwtError>> + '_>>
+{
+  Box::pin(build_decoder::<ServiceClaims>(config))
+}
+
 fn main() {
+  // The future is dropped unpolled, so no request is made.
+  drop(std::hint::black_box(decoder_future(&JwtConfig {
+    jwks_url: String::new(),
+    issuer: String::new(),
+    audiences: Vec::new(),
+    algorithms: Vec::new(),
+  })));
   println!(
     "{}",
     report().tap(|message| eprintln!("cross-fixture built: {message}"))

@@ -73,6 +73,7 @@
   lib = pkgs.lib;
   mkRustPackages = import ./mkRustPackages.nix;
   releaseTargets = import ./releaseTargets.nix;
+  zigCcWrappers = import ./zigCcWrappers.nix;
   # The darwin targets cross-built from x86_64-linux, keyed by the package-name
   # suffix (which matches the Nix darwin system names).
   darwinTargets = releaseTargets {
@@ -113,24 +114,13 @@ in
         # `gcc`, which chokes on the Apple flags (`-arch`,
         # `-mmacosx-version-min`, …) the `cc` crate emits for a `*-apple-darwin`
         # target.  Pointing CC/CXX at the zig-cc wrappers here makes the C
-        # toolchain identical in every phase.  These mirror the wrappers
-        # cargo-zigbuild writes internally — same
-        # `zig cc`/`zig c++` shim, same args — and it honours ours because it
-        # only sets its own when the var is unset.  zig is forced onto PATH so
-        # the wrapper works even under a build script that scrubs it.
+        # toolchain identical in every phase.
         zigArch = lib.head (lib.splitString "-" target);
         ccEnvTarget = lib.replaceStrings ["-"] ["_"] target;
-        zigCcArgs = "-g -fno-sanitize=all -target ${zigArch}-macos-none";
-        zigCc = pkgs.writeShellScript "zigcc-${target}" ''
-          export PATH="${pkgs.zig}/bin:$PATH"
-          exec ${pkgs.cargo-zigbuild}/bin/cargo-zigbuild zig cc \
-            -- ${zigCcArgs} "$@"
-        '';
-        zigCxx = pkgs.writeShellScript "zigcxx-${target}" ''
-          export PATH="${pkgs.zig}/bin:$PATH"
-          exec ${pkgs.cargo-zigbuild}/bin/cargo-zigbuild zig c++ \
-            -- ${zigCcArgs} "$@"
-        '';
+        zigWrappers = zigCcWrappers {
+          inherit pkgs target;
+          args = "-g -fno-sanitize=all -target ${zigArch}-macos-none";
+        };
         # Framework crates need the SDK's headers (bindgen) and `.tbd` stubs
         # (linker); a libSystem-only crate needs none of this.  zig's Mach-O
         # linker does not derive the framework search path from -isysroot, so it
@@ -155,11 +145,11 @@ in
             # Cargo-only filter would drop; the filter is the default otherwise.
             src = commonArgs.src or (craneLib.cleanCargoSource self);
             CARGO_BUILD_TARGET = target;
-            # See the zigCc/zigCxx comment above: these route the C
+            # See the zigWrappers comment above: these route the C
             # compilation of every cargo phase through zig, not just the final
             # zigbuild.  The env var name is the cc-crate's underscored triple.
-            "CC_${ccEnvTarget}" = "${zigCc}";
-            "CXX_${ccEnvTarget}" = "${zigCxx}";
+            "CC_${ccEnvTarget}" = "${zigWrappers.cc}";
+            "CXX_${ccEnvTarget}" = "${zigWrappers.cxx}";
             # zig is the linker; cargo-zigbuild drives it for the final link.
             cargoBuildCommand = "cargo zigbuild --release";
             # Built artifacts are Mach-O: the x86_64-linux host can neither run

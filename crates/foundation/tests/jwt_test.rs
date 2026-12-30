@@ -7,6 +7,10 @@
 //! foundation's wiring — that the `ServiceClaims` shape, the
 //! `JwtConfig::validation()` rules, and the `Claims<ServiceClaims>`
 //! extractor all compose correctly through an axum router.
+//!
+//! One test does build the remote decoder against an in-test JWKS server.  It
+//! covers the crypto provider foundation's dependency features select, not the
+//! fetch.
 
 #![cfg(feature = "auth")]
 // Helpers (sign_token, build_app, etc.) live outside `#[test]`
@@ -24,7 +28,7 @@ use jsonwebtoken::{
   encode, Algorithm, DecodingKey, EncodingKey, Header, Validation,
 };
 use rust_template_foundation::auth::jwt::{
-  Claims, Decoder, JwtConfig, LocalDecoder, ServiceClaims,
+  build_decoder, Claims, Decoder, JwtConfig, LocalDecoder, ServiceClaims,
 };
 use serde_json::json;
 use std::sync::Arc;
@@ -372,4 +376,31 @@ fn jwt_config_validation_defaults_to_rs256_when_algorithms_empty() {
   };
   let validation = config.validation();
   assert!(validation.algorithms.contains(&Algorithm::RS256));
+}
+
+// ── build_decoder ───────────────────────────────────────────────────────────
+
+/// The JWKS client needs a rustls crypto provider even to fetch over plain
+/// HTTP.  The caller installs none here, so the dependency graph must supply
+/// one.
+#[tokio::test]
+async fn build_decoder_fetches_jwks_with_no_crypto_provider_installed() {
+  let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+  let address = listener.local_addr().unwrap();
+  tokio::spawn(async move {
+    axum::serve(
+      listener,
+      Router::new()
+        .route("/jwks.json", get(|| async { Json(json!({ "keys": [] })) })),
+    )
+    .await
+    .unwrap();
+  });
+  let config = JwtConfig {
+    jwks_url: format!("http://{address}/jwks.json"),
+    issuer: ISSUER.to_string(),
+    audiences: vec![AUDIENCE.to_string()],
+    algorithms: vec![Algorithm::RS256],
+  };
+  build_decoder::<ServiceClaims>(&config).await.unwrap();
 }
