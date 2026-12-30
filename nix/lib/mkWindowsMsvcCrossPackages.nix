@@ -103,7 +103,7 @@ else let
           }
         ' > "$out"
     '';
-  headerFlags = "${imsvcFlags} -Xclang -ivfsoverlay -Xclang ${headerOverlay}";
+  headerFlags = "${imsvcFlags} --vfsoverlay ${headerOverlay}";
   # The suffix is kept distinct from the gnullvm `-x86_64-windows` output so
   # both can coexist when a project ships each.  x86_64 only — see the header.
   msvcTargets = {

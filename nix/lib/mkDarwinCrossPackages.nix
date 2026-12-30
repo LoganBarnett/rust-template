@@ -119,6 +119,10 @@ in
         ccEnvTarget = lib.replaceStrings ["-"] ["_"] target;
         zigWrappers = zigCcWrappers {
           inherit pkgs target;
+          # `-g` keeps debug info and has no long form that matches.  zig
+          # handles `-g` itself and forwards `--debug` to clang, so the two
+          # differ.  `-target` is single-dash because cargo-zigbuild drops
+          # `--target=`.
           args = "-g -fno-sanitize=all -target ${zigArch}-macos-none";
         };
         # Framework crates need the SDK's headers (bindgen) and `.tbd` stubs

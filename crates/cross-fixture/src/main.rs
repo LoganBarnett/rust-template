@@ -137,15 +137,15 @@ fn report() -> String {
   "other: nothing to cross-link".to_string()
 }
 
+type DecoderFuture<'a> =
+  Pin<Box<dyn Future<Output = Result<Decoder<ServiceClaims>, JwtError>> + 'a>>;
+
 /// Foundation's JWKS decoder future as a trait object.
 ///
 /// The vtable holds the future's `poll`, so building it compiles and links the
 /// JWKS client and its TLS stack, aws-lc-sys included.  A reference to
 /// `build_decoder` alone links none of it.
-fn decoder_future(
-  config: &JwtConfig,
-) -> Pin<Box<dyn Future<Output = Result<Decoder<ServiceClaims>, JwtError>> + '_>>
-{
+fn decoder_future(config: &JwtConfig) -> DecoderFuture<'_> {
   Box::pin(build_decoder::<ServiceClaims>(config))
 }
 
