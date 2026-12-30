@@ -26,6 +26,7 @@ mod placeholder_name;
 mod provenance_schema;
 mod role_paths;
 mod template_paragraphs_in_order;
+mod workflow_pins;
 
 /// A check's verdict: the result of running one check against one spawn.
 #[derive(Debug, Clone, Serialize)]
@@ -134,6 +135,9 @@ pub fn run_check(check: &Check, ctx: &SpawnContext) -> Verdict {
     }
     CheckKind::PinsAgree => pins_agree(ctx.dir),
     CheckKind::PinsCurrent => pins_current(ctx.dir, ctx.template_head),
+    CheckKind::WorkflowPinsAgree => {
+      workflow_pins::workflow_pins_agree(ctx.dir, ctx.template_dir)
+    }
     CheckKind::FileAbsent { path } => file_absent(ctx.dir, path),
     // Only the spawn side resolves.  The canonical copy under `template/`
     // keeps the archetype path.

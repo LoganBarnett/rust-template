@@ -25,6 +25,6 @@ permissions:
 
 jobs:
   release-binaries:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-release-binaries.yml@main
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-release-binaries.yml@v0.164.0
     with:
       tag: ${{ inputs.tag }}

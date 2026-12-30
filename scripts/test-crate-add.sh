@@ -272,9 +272,12 @@ assert_deps_named() {
 # runs the compliance checker against it and fails on any `fail` or `error`
 # outcome.  The role-conditional checks read the emission's own
 # rust-template.json, so the registry carries only the location.  Nothing is
-# tolerated.  The foundation pin checks skip on a fresh emission, because the
-# template Cargo.lock has no resolved foundation git rev.  Pin hygiene is a
-# template-maintenance concern tracked as its own task.
+# tolerated.
+#
+# Each caller localizes the foundation first.  On a clean checkout both pins
+# are then HEAD.  The workflow pin check holds the emitted callers to the newest
+# release HEAD descends from, so a release that skipped stamping them fails
+# here.  On a dirty tree nix may record no revision.  The pin checks then skip.
 #
 # The spawn is registered under its project name, as new-project.sh registers a
 # real one.  The paragraph checks need that name to undo the rename.

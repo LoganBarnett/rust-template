@@ -58,8 +58,13 @@ outcome:
 
 * Upcoming
 ** Added
+1. A new spawn's workflows call the reusable workflows of the release it was
+   emitted at.
 ** Fixes
 ** Breaking
+1. Compliance fails a spawn whose workflow callers reference ~@main~.  Point
+   each ~uses:~ line at the release tag that ~foundation-workflow-pins-agree~
+   names.
 ** Maintenance
 ** Security
 * v0.164.0

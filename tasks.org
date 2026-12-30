@@ -2245,7 +2245,10 @@ would not match and whose virtual-workspace manifest (the =# CRATE_MEMBERS=
 placeholder) cargo cannot resolve in place.  That is why dogfooding lands on the
 real root workspace, not the scaffold.
 
-* TODO Reusable-CI @main can break unsynced spawns that gained new flake outputs
+* DONE Reusable-CI @main can break unsynced spawns that gained new flake outputs
+
+Fixed by #228 for a spawn whose callers name a release tag.  A reusable workflow
+change reaches such a spawn only when a sync moves the tag.
 
 Discovered while replaying a =sonify-health= Dependabot PR: re-running its CI
 failed on =Release artifacts build= with =flake … does not provide attribute

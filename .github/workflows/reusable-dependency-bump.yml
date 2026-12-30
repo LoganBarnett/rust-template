@@ -56,8 +56,9 @@ on:
       tool-flake:
         description: >-
           Flake reference providing the `dependency-bump` package.  The
-          default keeps the tool in lockstep with this reusable workflow at
-          main; a fork points this at its own copy.
+          default runs the tool from main.  A spawn calls this workflow at a
+          release tag, so the tool can be newer than the workflow.  A fork
+          points this at its own copy.
         type: string
         default: "github:LoganBarnett/rust-template"
 
@@ -93,9 +94,10 @@ jobs:
         run: |
           # The tool mutates only the working tree (lockfiles + changelog)
           # and reports what moved via the TSV report file; an empty report
-          # means nothing to do.  Running it from the flake at main keeps
-          # the tool in lockstep with this workflow, instead of lagging on
-          # the consumer's pinned foundation input.
+          # means nothing to do.  The tool runs from the flake at main and
+          # not from the consumer's pinned foundation input.  In a spawn that
+          # calls this workflow at a release tag, it can be newer than the
+          # workflow.
           nix run "$TOOL_FLAKE#dependency-bump" -- \
             --changelog "$CHANGELOG_FILE" \
             --report-file "$RUNNER_TEMP/bump-report.tsv"

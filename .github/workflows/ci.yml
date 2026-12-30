@@ -13,11 +13,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Local path (`./...`) rather than `LoganBarnett/rust-template/...@main`
-  # so that PRs modifying `reusable-ci.yml` are tested against the SHA in
-  # the PR, not whatever is on main.  Spawned projects use the `@main`
-  # form (see `template/.github/workflows/ci.yml`) since they want to
-  # follow rust-template's main, not pin to their own checkout.
+  # This is a local `./` path and not `LoganBarnett/rust-template/...@<tag>`.
+  # A PR that modifies `reusable-ci.yml` is then tested against its own copy
+  # and not a released one.  Spawned projects name a release tag.  Their
+  # checkout holds no reusable workflow.  See
+  # `template/.github/workflows/ci.yml`.
   ci:
     uses: ./.github/workflows/reusable-ci.yml
 

@@ -43,7 +43,7 @@ case $status in
     echo "FAIL: template/flake.lock pins foundation at $pin"
     echo "  That is older than $shipped, the commit $release shipped."
     echo "  The publish workflow re-locks it on every release.  See the"
-    echo "  foundation-relock-dir input of reusable-publish.yml."
+    echo "  template-dir input of reusable-publish.yml."
     exit 1
     ;;
   *)
