@@ -121,6 +121,7 @@ in
     # identical in every phase.
     zigWrappers = zigCcWrappers {
       inherit pkgs target;
+      # `-target` is single-dash because cargo-zigbuild drops `--target=`.
       args = "-target ${zigCcTarget}";
     };
     ccEnvTarget = lib.replaceStrings ["-"] ["_"] target;

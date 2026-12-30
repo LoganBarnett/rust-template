@@ -58,6 +58,8 @@ outcome:
 
 * Upcoming
 ** Added
+1. The ~CFLAGS~ of a ~-windows-msvc~ build carry the SDK header overlay as
+   ~--vfsoverlay~.
 ** Fixes
 ** Breaking
 ** Maintenance

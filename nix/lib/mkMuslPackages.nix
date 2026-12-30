@@ -67,6 +67,7 @@ in
       target = muslTarget;
       # zig turns on UBSan for unoptimized C, and aws-lc-sys builds its
       # jitterentropy at -O0.  The host linker has no UBSan runtime to link.
+      # `-target` is single-dash because cargo-zigbuild drops `--target=`.
       args = "-fno-sanitize=all -target ${zigArch}-linux-musl";
     };
     ccEnvTarget = pkgs.lib.replaceStrings ["-"] ["_"] muslTarget;

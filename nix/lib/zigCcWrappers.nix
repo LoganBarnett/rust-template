@@ -9,8 +9,9 @@
   pkgs,
   # The rustc target triple.  It only names the scripts.
   target,
-  # Arguments for zig's driver, such as `-target x86_64-linux-musl`.  `-target`
-  # is single-dash because zig's `cc` driver offers no long form.
+  # Arguments for zig's driver, such as `-target x86_64-linux-musl`.  The
+  # target stays single-dash.  cargo-zigbuild drops `--target=`.  The objects
+  # then come out built for the host.
   args,
 }: let
   # zig is forced onto PATH so the wrapper works under a build script that
