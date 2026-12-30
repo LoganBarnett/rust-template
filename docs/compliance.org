@@ -158,6 +158,20 @@ the template emits; compare against a real emission instead.
    compliance work can use the diff-based process.  =git -C
    <path-to-template-repo> rev-parse HEAD= prints that hash.
 
+** Move the foundation pins
+
+A spawn pins rust-template three times.  A sync moves all three to the same
+release.
+
+The three pins are:
+
+1. The ~foundation~ flake input in ~flake.lock~.  ~nix flake update foundation~
+   moves it.
+2. The ~rust-template-foundation~ dependency in ~Cargo.lock~.  ~cargo update
+   --package rust-template-foundation~ moves it.
+3. The release tag in each workflow caller under ~.github/workflows~.  Edit each
+   ~uses:~ line by hand.
+
 ** Verification
 
 After applying compliance changes, run the full build and test suite:
@@ -279,12 +293,14 @@ change.
   the new check /passes/ against the template's own emitted content before
   relying on it; nothing else dogfoods that.
 - *No* → it needs no check.  Either it is a pure new-emission default that older
-  spawns need not backfill, or it flows in automatically through the foundation
-  library or a reusable workflow the spawn references at =@main= — those reach
-  every spawn on the next input bump, which =foundation-pins-current= already
-  gates.  A foundation-library change reaches a spawn only if the spawn calls
-  the helper, though: a module that hand-rolls what the helper generates never
-  receives it and still passes every outcome check.
+  spawns need not backfill, or it flows in through the foundation library or a
+  reusable workflow.  The library reaches a spawn on the next input bump.
+  =foundation-pins-current= already gates that.  A reusable workflow reaches a
+  spawn when its callers move to the release that carries the change.
+  =foundation-workflow-pins-agree= gates that.  A foundation-library change
+  reaches a spawn only if the spawn calls the helper, though: a module that
+  hand-rolls what the helper generates never receives it and still passes every
+  outcome check.
 
 ** Opting out of a check
 

@@ -67,7 +67,7 @@ rust-template-foundation = { workspace = true }
     &dir.join(".github/workflows/ci.yml"),
     r#"jobs:
   ci:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-ci.yml@main
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-ci.yml@v0.1.0
 "#,
   );
   // A cli-role crate under a custom name exercises the role declaration below.
@@ -204,15 +204,16 @@ fn minimal_spawn_yields_expected_outcomes_without_engine_errors() {
   ));
   // Every crates/* member is declared, and every entry carries its type.
   assert!(matches!(outcome(spawn, "provenance-schema-valid"), Verdict::Pass));
+  // The caller names a release tag.  The delegation checks ask for that form.
+  assert!(matches!(outcome(spawn, "ci-workflow-uses-reusable"), Verdict::Pass));
   // No Cargo.lock present, so the pin checks skip rather than error.
-  assert!(matches!(
-    outcome(spawn, "foundation-pins-agree"),
-    Verdict::Skip { .. }
-  ));
-  assert!(matches!(
-    outcome(spawn, "foundation-pins-current"),
-    Verdict::Skip { .. }
-  ));
+  for id in [
+    "foundation-pins-agree",
+    "foundation-pins-current",
+    "foundation-workflow-pins-agree",
+  ] {
+    assert!(matches!(outcome(spawn, id), Verdict::Skip { .. }), "{id}");
+  }
   // No Claude settings in the stub, so a check that reads a file the spawn
   // lacks reports it as a plain failure, never an error.
   assert!(matches!(

@@ -24,6 +24,6 @@ permissions:
 jobs:
   bump:
     # Local ref, as in ci.yml: PRs editing the reusable workflow are tested
-    # against the PR's own copy.  Spawned projects use the `@main` form
-    # (see template/.github/workflows/dependency-bump.yml).
+    # against the PR's own copy.  Spawned projects name a release tag.
+    # See template/.github/workflows/dependency-bump.yml.
     uses: ./.github/workflows/reusable-dependency-bump.yml

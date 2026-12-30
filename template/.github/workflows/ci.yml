@@ -14,4 +14,4 @@ on:
 
 jobs:
   ci:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-ci.yml@main
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-ci.yml@v0.164.0

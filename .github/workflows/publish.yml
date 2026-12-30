@@ -25,10 +25,11 @@ permissions:
 jobs:
   publish:
     # Self-reference: this repo's own publish workflow consumes the
-    # reusable workflow it ships.  Pin to `@main` so the latest
-    # template-level change applies on the very next merge, the same
-    # contract spawned projects get.
+    # reusable workflow it ships.  The local ref runs the copy being
+    # released.  Spawned projects name a release tag instead.  See
+    # template/.github/workflows.
     uses: ./.github/workflows/reusable-publish.yml
     with:
-      # The template's flake is the one a spawn copies.
-      foundation-relock-dir: template
+      # A spawn copies this directory.  The release re-locks its flake and
+      # pins its workflow callers.
+      template-dir: template

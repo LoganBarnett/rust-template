@@ -95,6 +95,10 @@ pub enum CheckKind {
   /// Both foundation pins equal the template's current `HEAD` (the spawn is
   /// on the latest template).
   PinsCurrent,
+  /// Every call into rust-template's reusable workflows names the release
+  /// both foundation pins belong to.  The release is read from the tags of
+  /// the template checkout.
+  WorkflowPinsAgree,
   /// No file exists at `path` (the inverse of `file-present`).
   FileAbsent { path: String },
   /// The spawn's file at `path` is byte-for-byte identical to the template's
@@ -698,6 +702,7 @@ impl RawCheck {
       },
       "pins-agree" => CheckKind::PinsAgree,
       "pins-current" => CheckKind::PinsCurrent,
+      "workflow-pins-agree" => CheckKind::WorkflowPinsAgree,
       "file-absent" => CheckKind::FileAbsent {
         path: require(&id, &kind, "path", path)?,
       },

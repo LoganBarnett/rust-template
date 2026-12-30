@@ -1,11 +1,11 @@
 name: Release binaries
 
 # This repo's own release-binaries caller, dispatched by its publish run after
-# tagging.  Self-references the reusable workflow via the local path (rather
-# than LoganBarnett/rust-template/...@main) so a change to it is tested against
-# the SHA being released, not whatever is on main — the same contract ci.yml
-# uses.
-# Spawned projects use the @main form (see template/.github/workflows).
+# tagging.  It calls the reusable workflow by its local path and not by
+# LoganBarnett/rust-template/...@<tag>.  A change to it is then tested against
+# the SHA being released and not an earlier release.  ci.yml uses the same
+# contract.
+# Spawned projects name a release tag.  See template/.github/workflows.
 on:
   workflow_dispatch:
     inputs:

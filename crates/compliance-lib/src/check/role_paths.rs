@@ -249,6 +249,7 @@ pub(super) fn resolve_kind(
     | CheckKind::NoPlaceholderName
     | CheckKind::PinsAgree
     | CheckKind::PinsCurrent
+    | CheckKind::WorkflowPinsAgree
     | CheckKind::CrateTomlPathEquals { .. }
     | CheckKind::JustfileRecipe { .. }
     | CheckKind::JustfileRecipeAbsent { .. }

@@ -419,6 +419,14 @@ id = "foundation-pins-current"
 description = "Both foundation pins match the current rust-template HEAD."
 kind = "pins-current"
 
+# The workflow callers are the third pin.  `uses:` takes no expression, so each
+# caller names a release tag.  The scheduled bump cannot edit a caller.  After
+# it moves the foundation, this check fails until a sync moves the callers.
+[[check]]
+id = "foundation-workflow-pins-agree"
+description = "Every reusable workflow call names the release the foundation pins belong to."
+kind = "workflow-pins-agree"
+
 # ── New checks (workflow machinery, foundation main/config, server
 #    delegation, doc sections, workspace inheritance, ...) ──────────
 # ======== github-yaml ========
@@ -435,7 +443,7 @@ pointer = "jobs.ci.uses"
 # Owner-agnostic (a fork delegates to its own copy); the repo name and
 # reusable-workflow path are still required.  See tasks.org for full fork
 # support.
-contains = "rust-template/.github/workflows/reusable-ci.yml@main"
+contains = "rust-template/.github/workflows/reusable-ci.yml@v"
 
 [[check]]
 id = "ci-workflow-push-main"
@@ -478,7 +486,7 @@ description = "The publish job must delegate to the rust-template reusable-publi
 kind = "yaml-path-contains"
 target = ".github/workflows/publish.yml"
 pointer = "jobs.publish.uses"
-contains = "rust-template/.github/workflows/reusable-publish.yml@main"
+contains = "rust-template/.github/workflows/reusable-publish.yml@v"
 
 [[check]]
 id = "publish-workflow-push-main"
@@ -530,7 +538,7 @@ description = "The release-binaries job must delegate to the rust-template reusa
 kind = "yaml-path-contains"
 target = ".github/workflows/release-binaries.yml"
 pointer = "jobs.release-binaries.uses"
-contains = "rust-template/.github/workflows/reusable-release-binaries.yml@main"
+contains = "rust-template/.github/workflows/reusable-release-binaries.yml@v"
 
 [[check]]
 id = "release-binaries-workflow-dispatch"
@@ -572,7 +580,7 @@ description = "The apply job must delegate to the rust-template reusable-branch-
 kind = "yaml-path-contains"
 target = ".github/workflows/branch-protection.yml"
 pointer = "jobs.apply.uses"
-contains = "rust-template/.github/workflows/reusable-branch-protection.yml@main"
+contains = "rust-template/.github/workflows/reusable-branch-protection.yml@v"
 
 [[check]]
 id = "branch-protection-workflow-push-main"
@@ -618,7 +626,7 @@ recipe = "dependabot-combine"
 # Dependency bump (.github/workflows/dependency-bump.yml) — always emitted.
 #
 # This is the daily `cargo update` flow.  The compliance surface stops at this
-# wrapper and its @main delegation to rust-template's reusable-dependency-bump
+# wrapper and its delegation to rust-template's reusable-dependency-bump
 # workflow.  The engine is the `dependency-bump` package on the foundation
 # flake.  It is wired below and never emitted into a spawn.  Only the schedule's
 # presence is asserted, not its timing.  Spawns may re-stagger the cron.
@@ -636,7 +644,7 @@ description = "The bump job must delegate to the rust-template reusable-dependen
 kind = "yaml-path-contains"
 target = ".github/workflows/dependency-bump.yml"
 pointer = "jobs.bump.uses"
-contains = "rust-template/.github/workflows/reusable-dependency-bump.yml@main"
+contains = "rust-template/.github/workflows/reusable-dependency-bump.yml@v"
 
 [[check]]
 id = "dependency-bump-schedule-trigger"
@@ -691,7 +699,7 @@ recipe = "dependency-bump"
 # ---------------------------------------------------------------------------
 # Merge when green, in .github/workflows/merge-when-green.yml.  Always emitted.
 #
-# Only the wrapper and its @main delegation are checked.  The gate lives in
+# Only the wrapper and its delegation are checked.  The gate lives in
 # rust-template.  test-merge-when-green.sh covers it there.
 # ---------------------------------------------------------------------------
 
@@ -707,7 +715,7 @@ description = "The merge job must delegate to the rust-template reusable-merge-w
 kind = "yaml-path-contains"
 target = ".github/workflows/merge-when-green.yml"
 pointer = "jobs.merge.uses"
-contains = "rust-template/.github/workflows/reusable-merge-when-green.yml@main"
+contains = "rust-template/.github/workflows/reusable-merge-when-green.yml@v"
 
 [[check]]
 id = "merge-when-green-workflow-run-ci"
