@@ -58,12 +58,14 @@ outcome:
 
 * Upcoming
 ** Added
-1. The ~CFLAGS~ of a ~-windows-msvc~ build carry the SDK header overlay as
-   ~--vfsoverlay~.
 ** Fixes
 ** Breaking
 ** Maintenance
 ** Security
+* v0.164.0
+** Added
+1. The ~CFLAGS~ of a ~-windows-msvc~ build carry the SDK header overlay as
+   ~--vfsoverlay~.
 * v0.163.0
 ** Fixes
 1. The foundation ~auth~ feature builds without a deprecation warning against
