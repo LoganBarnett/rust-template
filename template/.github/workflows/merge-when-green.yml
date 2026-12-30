@@ -21,4 +21,4 @@ permissions:
 
 jobs:
   merge:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-merge-when-green.yml@v0.164.0
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-merge-when-green.yml@v0.165.0
