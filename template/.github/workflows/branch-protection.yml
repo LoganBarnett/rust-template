@@ -12,5 +12,5 @@ permissions:
 
 jobs:
   apply:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-branch-protection.yml@v0.166.0
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-branch-protection.yml@v0.167.0
     secrets: inherit
