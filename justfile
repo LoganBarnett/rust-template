@@ -60,13 +60,14 @@ compliance *ARGS:
 # Bump every dependency the workspace's constraints allow, with changelog.
 #
 # The working-tree half of the scheduled dependency-bump flow: runs `cargo
-# update` across the workspace, classifies each bump against `cargo audit`,
-# and composes the CHANGELOG entries.  Then it stops.  Nothing is committed or
-# pushed; review the diff and commit yourself.  The scheduled workflow
+# update` across the workspace and `nix flake update` across the flake's inputs,
+# classifies each crate bump against `cargo audit`, and composes the CHANGELOG
+# entries.  Then it stops.  Nothing is committed or pushed.  Review the diff and
+# commit yourself.  The scheduled workflow
 # (.github/workflows/dependency-bump.yml) runs the same engine and owns the
 # branch/PR/merge half.  Runs from source (like `just compliance`) so local
-# changes to the crates are exercised directly.  Pass --dry-run true to
-# preview.
+# changes to the crates are exercised directly.  Pass --dry-run true to preview.
+# Pass --ecosystem cargo or --ecosystem flake to bump one lockfile.
 dependency-bump *args:
   cargo run --quiet --package rust-template-dependency-bump-cli -- {{args}}
 

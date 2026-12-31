@@ -1,37 +1,126 @@
-//! The impure half of the bump: every subprocess and file write the engine
-//! performs.
+//! The run itself: which lockfiles are bumped, in what order, and what is
+//! written once they have moved.
 //!
-//! Funnelling the process environment through one module keeps the pure
-//! modules unit-testable without one.
+//! [`crate::cargo`] and [`crate::flake`] hold the two halves.  Every half
+//! plans before any half updates.
 
-use crate::audit::{self, Advisories, AuditProbeError};
-use crate::compose::{self, Entry};
+use crate::cargo;
+use crate::compose::AppliedBump;
 use crate::error::DependencyBumpError;
+use crate::flake;
 use crate::holds::{self, Hold};
-use crate::lockfile::{self, Bump, Snapshot};
+use crate::lockfile::Bump;
+use crate::process;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+
+/// A lockfile the engine can bump.  A run takes them in the order they are
+/// declared here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Ecosystem {
+  /// `Cargo.lock`, through `cargo update`.
+  Cargo,
+  /// `flake.lock`, through `nix flake update`.
+  Flake,
+}
+
+impl Ecosystem {
+  fn tracked_lock(self) -> &'static TrackedLock {
+    match self {
+      Self::Cargo => &CARGO_LOCK,
+      Self::Flake => &FLAKE_LOCK,
+    }
+  }
+
+  /// Reads this ecosystem's lockfile and checks its holds.  Nothing is
+  /// changed.
+  fn plan(
+    self,
+    workspace_dir: &Path,
+    held: &[Hold],
+  ) -> Result<Plan, DependencyBumpError> {
+    match self {
+      Self::Cargo => cargo::plan(workspace_dir, held).map(Plan::Cargo),
+      Self::Flake => flake::plan(workspace_dir, held).map(Plan::Flake),
+    }
+  }
+}
+
+/// What one ecosystem's half of a run works from.
+enum Plan {
+  Cargo(cargo::Plan),
+  Flake(flake::Plan),
+}
+
+impl Plan {
+  /// Runs the update and returns what moved.
+  fn applied(&self) -> Result<Vec<AppliedBump>, DependencyBumpError> {
+    match self {
+      Self::Cargo(plan) => plan.applied(),
+      Self::Flake(plan) => plan.applied(),
+    }
+  }
+
+  /// Learns what an update would move.  Nothing is touched.
+  fn previewed(&self) -> Result<Preview, DependencyBumpError> {
+    match self {
+      Self::Cargo(plan) => plan.previewed().map(|()| Preview::Narrated),
+      Self::Flake(plan) => plan.previewed().map(Preview::Moves),
+    }
+  }
+}
+
+/// What a dry run learned about one ecosystem.
+#[derive(Debug, Clone)]
+pub enum Preview {
+  /// The tool narrated its own preview to the terminal.
+  Narrated,
+  /// The moves an update would make.  The tool has no preview of its own,
+  /// so these are left for the caller to narrate.
+  Moves(Vec<Bump>),
+}
+
+impl Preview {
+  /// The moves left for the caller to narrate.
+  pub fn moves(&self) -> &[Bump] {
+    match self {
+      Self::Narrated => &[],
+      Self::Moves(bumps) => bumps,
+    }
+  }
+}
+
+/// A lockfile as git tracks it: the name the errors give it, and the
+/// pathspecs that must start clean.
+struct TrackedLock {
+  name: &'static str,
+  pathspecs: &'static [&'static str],
+}
+
+const CARGO_LOCK: TrackedLock = TrackedLock {
+  name: "Cargo.lock",
+  pathspecs: &["Cargo.lock", ":(glob)**/Cargo.lock"],
+};
+
+const FLAKE_LOCK: TrackedLock = TrackedLock {
+  name: "flake.lock",
+  pathspecs: &["flake.lock"],
+};
 
 /// What a run was asked to do.
 #[derive(Debug, Clone)]
 pub struct RunOptions {
-  /// Workspace to bump (its root holds Cargo.toml and Cargo.lock).
+  /// Workspace to bump.  Its root holds Cargo.toml and both lockfiles.
   pub workspace_dir: PathBuf,
   /// Changelog file, relative to the workspace; skipped when absent.
   pub changelog_file: String,
   /// TSV report destination; `None` writes no report.
   pub report_file: Option<PathBuf>,
+  /// The lockfiles to bump.
+  pub ecosystems: BTreeSet<Ecosystem>,
   /// Preview what would move without touching anything.
   pub dry_run: bool,
-}
-
-/// One landed bump with its composed changelog entry.
-#[derive(Debug, Clone)]
-pub struct AppliedBump {
-  pub name: String,
-  pub from: String,
-  pub to: String,
-  pub entry: Entry,
 }
 
 /// What a run did.
@@ -40,48 +129,76 @@ pub struct BumpOutcome {
   pub bumps: Vec<AppliedBump>,
   pub held: Vec<Hold>,
   pub changelog_updated: bool,
+  /// What a dry run learned, one preview per ecosystem.  It is empty
+  /// otherwise.
+  pub previews: Vec<Preview>,
 }
 
 /// Runs the bump and reports what moved.  The report file is the only
 /// machine contract — it is written empty when nothing moved, and not at
 /// all on `dry_run`.
 pub fn run(options: &RunOptions) -> Result<BumpOutcome, DependencyBumpError> {
-  let manifest_path = options.workspace_dir.join("Cargo.toml");
-  let lockfile_path = options.workspace_dir.join("Cargo.lock");
-  let held = holds::holds(&manifest_path)?;
+  let held = holds::holds(&options.workspace_dir.join("Cargo.toml"))?;
   held.iter().for_each(|hold| {
     tracing::info!(
-      package = %hold.package,
+      kind = %hold.kind,
+      name = %hold.name,
       reason = %hold.reason,
-      "hold declared; this package will not advance"
+      "hold declared; this dependency will not advance"
     );
   });
-  let advisories = advisories_or_empty(&options.workspace_dir);
+  // Every plan is made before any update.  A bad hold in one ecosystem,
+  // found after another's update, would leave half a bump in the working
+  // tree.
+  options
+    .ecosystems
+    .iter()
+    .map(|ecosystem| ecosystem.plan(&options.workspace_dir, &held))
+    .collect::<Result<Vec<_>, _>>()
+    .and_then(|plans| {
+      if options.dry_run {
+        previewed_outcome(held, &plans)
+      } else {
+        applied_outcome(options, held, &plans)
+      }
+    })
+}
 
-  if options.dry_run {
-    cargo_update(&options.workspace_dir, true)?;
-    return Ok(BumpOutcome {
+/// The outcome of a dry run.
+fn previewed_outcome(
+  held: Vec<Hold>,
+  plans: &[Plan],
+) -> Result<BumpOutcome, DependencyBumpError> {
+  plans
+    .iter()
+    .map(Plan::previewed)
+    .collect::<Result<Vec<_>, _>>()
+    .map(|previews| BumpOutcome {
       bumps: Vec::new(),
       held,
       changelog_updated: false,
-    });
-  }
+      previews,
+    })
+}
 
-  require_clean_lockfile(&options.workspace_dir)?;
-  let before = lockfile::snapshot(&lockfile_path)?;
-  cargo_update(&options.workspace_dir, false)?;
-  repin_held(&options.workspace_dir, &held, &before, &lockfile_path)?;
-
-  let applied =
-    lockfile::bumps_between(&before, &lockfile::snapshot(&lockfile_path)?)
-      .iter()
-      .map(|bump| AppliedBump {
-        name: bump.name.clone(),
-        from: bump.from.clone(),
-        to: bump.to.clone(),
-        entry: compose::entry(bump, &advisories),
-      })
-      .collect::<Vec<_>>();
+/// The outcome of a run that lands its bumps in the working tree.
+fn applied_outcome(
+  options: &RunOptions,
+  held: Vec<Hold>,
+  plans: &[Plan],
+) -> Result<BumpOutcome, DependencyBumpError> {
+  // Every lockfile is checked before any update, for the same reason every
+  // plan is made first.
+  options.ecosystems.iter().try_for_each(|ecosystem| {
+    require_clean_lockfile(&options.workspace_dir, ecosystem.tracked_lock())
+  })?;
+  let applied = plans
+    .iter()
+    .map(Plan::applied)
+    .collect::<Result<Vec<_>, _>>()?
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>();
 
   let changelog_updated = (!applied.is_empty())
     .then(|| {
@@ -104,136 +221,34 @@ pub fn run(options: &RunOptions) -> Result<BumpOutcome, DependencyBumpError> {
     bumps: applied,
     held,
     changelog_updated,
+    previews: Vec::new(),
   })
-}
-
-/// The advisory set, or empty when `cargo audit` cannot produce one — an
-/// advisory-database outage downgrades classification to Maintenance, it
-/// must never block the bump itself.
-fn advisories_or_empty(workspace_dir: &Path) -> Advisories {
-  audit_probe(workspace_dir).unwrap_or_else(|error| {
-    tracing::warn!(
-      %error,
-      "cargo audit produced no readable report; every bump will be filed \
-       under Maintenance"
-    );
-    Advisories::new()
-  })
-}
-
-/// Runs `cargo audit --json` and parses its report.  `cargo audit` exits
-/// non-zero when it FINDS advisories, so the exit status cannot separate
-/// "found some" from "audit broke"; parseable JSON on stdout is the
-/// success signal instead, which is why the status goes unexamined here.
-fn audit_probe(workspace_dir: &Path) -> Result<Advisories, AuditProbeError> {
-  Command::new("cargo")
-    .args(["audit", "--json"])
-    .current_dir(workspace_dir)
-    .stderr(Stdio::null())
-    .output()
-    .map_err(AuditProbeError::from)
-    .and_then(|output| String::from_utf8(output.stdout).map_err(Into::into))
-    .and_then(|json| audit::parse_advisories(&json).map_err(Into::into))
 }
 
 /// The post-update lockfile diff is the report, so the lockfiles must
 /// start clean or the report would claim someone else's changes.
 fn require_clean_lockfile(
   workspace_dir: &Path,
+  lock: &TrackedLock,
 ) -> Result<(), DependencyBumpError> {
   Command::new("git")
-    .args([
-      "diff",
-      "--quiet",
-      "--",
-      "Cargo.lock",
-      ":(glob)**/Cargo.lock",
-    ])
+    .args(["diff", "--quiet", "--"])
+    .args(lock.pathspecs)
     .current_dir(workspace_dir)
     .status()
-    .map_err(|source| DependencyBumpError::LockfileCleanCheckError { source })
-    .and_then(|status| match status.code() {
-      Some(0) => Ok(()),
-      Some(1) => Err(DependencyBumpError::LockfileDirtyError),
-      _ => Err(DependencyBumpError::LockfileCleanCheckFailedError { status }),
-    })
-}
-
-/// Runs `cargo update` across the whole workspace, streaming cargo's own
-/// narration through to the user.  With `dry_run`, cargo previews and
-/// touches nothing.
-fn cargo_update(
-  workspace_dir: &Path,
-  dry_run: bool,
-) -> Result<(), DependencyBumpError> {
-  Command::new("cargo")
-    .arg("update")
-    .args(dry_run.then_some("--dry-run"))
-    .current_dir(workspace_dir)
-    .status()
-    .map_err(|source| DependencyBumpError::CargoUpdateSpawnError { source })
-    .and_then(|status| {
-      status
-        .success()
-        .then_some(())
-        .ok_or(DependencyBumpError::CargoUpdateFailedError { status })
-    })
-}
-
-/// Re-pins every held package that `cargo update` advanced back to its
-/// pre-update version.  A hold that cargo cannot re-pin fails the run
-/// loudly — silently shipping a held bump is the one outcome the hold
-/// table exists to prevent.
-fn repin_held(
-  workspace_dir: &Path,
-  held: &[Hold],
-  before: &Snapshot,
-  lockfile_path: &Path,
-) -> Result<(), DependencyBumpError> {
-  held.iter().try_for_each(|hold| {
-    lockfile::snapshot(lockfile_path).and_then(|current| {
-      lockfile::bumps_between(before, &current)
-        .into_iter()
-        .filter(|bump| bump.name == hold.package)
-        .try_for_each(|bump| repin(workspace_dir, &bump, &hold.reason))
-    })
-  })
-}
-
-/// Puts one held package back: `name@new` names the moved instance
-/// unambiguously even when several versions coexist in the graph, and
-/// `--precise old` restores exactly the pre-update version.
-fn repin(
-  workspace_dir: &Path,
-  bump: &Bump,
-  reason: &str,
-) -> Result<(), DependencyBumpError> {
-  tracing::info!(
-    package = %bump.name,
-    from = %bump.from,
-    to = %bump.to,
-    reason,
-    "holding package: re-pinning to its pre-update version"
-  );
-  Command::new("cargo")
-    .arg("update")
-    .arg("--package")
-    .arg(format!("{}@{}", bump.name, bump.to))
-    .arg("--precise")
-    .arg(&bump.from)
-    .current_dir(workspace_dir)
-    .status()
-    .map_err(|source| DependencyBumpError::HoldRepinSpawnError {
-      package: bump.name.clone(),
+    .map_err(|source| DependencyBumpError::LockfileCleanCheckError {
+      lockfile: lock.name,
       source,
     })
-    .and_then(|status| {
-      status.success().then_some(()).ok_or(
-        DependencyBumpError::HoldRepinFailedError {
-          package: bump.name.clone(),
-          status,
-        },
-      )
+    .and_then(|status| match status.code() {
+      Some(0) => Ok(()),
+      Some(1) => Err(DependencyBumpError::LockfileDirtyError {
+        lockfile: lock.name,
+      }),
+      _ => Err(DependencyBumpError::LockfileCleanCheckFailedError {
+        lockfile: lock.name,
+        status,
+      }),
     })
 }
 
@@ -266,29 +281,26 @@ fn insert_entry(
   changelog_file: &str,
   bump: &AppliedBump,
 ) -> Result<(), DependencyBumpError> {
-  Command::new("changelog-roller")
-    .arg("insert-item")
-    .arg("--input-file")
-    .arg(changelog_file)
-    .arg("--heading")
-    .arg(bump.entry.heading.to_string())
-    .arg("--body")
-    .arg(&bump.entry.body)
-    .arg("--in-place")
-    .current_dir(workspace_dir)
-    .status()
-    .map_err(|source| DependencyBumpError::ChangelogInsertSpawnError {
+  process::success(
+    |source| DependencyBumpError::ChangelogInsertSpawnError {
       package: bump.name.clone(),
       source,
-    })
-    .and_then(|status| {
-      status.success().then_some(()).ok_or(
-        DependencyBumpError::ChangelogInsertFailedError {
-          package: bump.name.clone(),
-          status,
-        },
-      )
-    })
+    },
+    |status| DependencyBumpError::ChangelogInsertFailedError {
+      package: bump.name.clone(),
+      status,
+    },
+    Command::new("changelog-roller")
+      .arg("insert-item")
+      .arg("--input-file")
+      .arg(changelog_file)
+      .arg("--heading")
+      .arg(bump.entry.heading.to_string())
+      .arg("--body")
+      .arg(&bump.entry.body)
+      .arg("--in-place")
+      .current_dir(workspace_dir),
+  )
 }
 
 fn org_fmt(
@@ -296,21 +308,20 @@ fn org_fmt(
   changelog_file: &str,
 ) -> Result<(), DependencyBumpError> {
   let path = workspace_dir.join(changelog_file);
-  Command::new("org-fmt")
-    .arg("--in-place")
-    .arg(changelog_file)
-    .current_dir(workspace_dir)
-    .status()
-    .map_err(|source| DependencyBumpError::OrgFmtSpawnError {
+  process::success(
+    |source| DependencyBumpError::OrgFmtSpawnError {
       path: path.clone(),
       source,
-    })
-    .and_then(|status| {
-      status
-        .success()
-        .then_some(())
-        .ok_or(DependencyBumpError::OrgFmtFailedError { path, status })
-    })
+    },
+    |status| DependencyBumpError::OrgFmtFailedError {
+      path: path.clone(),
+      status,
+    },
+    Command::new("org-fmt")
+      .arg("--in-place")
+      .arg(changelog_file)
+      .current_dir(workspace_dir),
+  )
 }
 
 /// Writes the TSV report: `name<TAB>from<TAB>to<TAB>heading` per bump, an

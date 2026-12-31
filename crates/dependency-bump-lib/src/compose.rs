@@ -28,15 +28,32 @@ pub struct Entry {
   pub body: String,
 }
 
+/// One landed bump with its composed changelog entry.
+#[derive(Debug, Clone)]
+pub struct AppliedBump {
+  pub name: String,
+  pub from: String,
+  pub to: String,
+  pub entry: Entry,
+}
+
+impl AppliedBump {
+  pub fn new(bump: &Bump, entry: Entry) -> Self {
+    Self {
+      name: bump.name.clone(),
+      from: bump.from.clone(),
+      to: bump.to.clone(),
+      entry,
+    }
+  }
+}
+
 /// Composes the entry for a bump: Security with the advisory ids appended
 /// when the pre-update lockfile carried an advisory against the package,
 /// Maintenance otherwise.
-pub fn entry(bump: &Bump, advisories: &Advisories) -> Entry {
+pub fn entry(advisories: &Advisories, bump: &Bump) -> Entry {
   advisories.get(&bump.name).map_or_else(
-    || Entry {
-      heading: Heading::Maintenance,
-      body: format!("Bump {} from {} to {}", bump.name, bump.from, bump.to),
-    },
+    || maintenance_entry(bump),
     |ids| Entry {
       heading: Heading::Security,
       body: format!(
@@ -48,6 +65,15 @@ pub fn entry(bump: &Bump, advisories: &Advisories) -> Entry {
       ),
     },
   )
+}
+
+/// Composes the entry for a bump that clears no advisory.  A flake input
+/// always files here, since no advisory database covers one.
+pub fn maintenance_entry(bump: &Bump) -> Entry {
+  Entry {
+    heading: Heading::Maintenance,
+    body: format!("Bump {} from {} to {}", bump.name, bump.from, bump.to),
+  }
 }
 
 #[cfg(test)]
@@ -64,7 +90,7 @@ mod tests {
 
   #[test]
   fn a_plain_bump_files_under_maintenance() {
-    let composed = entry(&bump(), &Advisories::new());
+    let composed = entry(&Advisories::new(), &bump());
     assert_eq!(composed.heading, Heading::Maintenance);
     assert_eq!(composed.body, "Bump time from 0.3.20 to 0.3.36");
   }
@@ -75,7 +101,7 @@ mod tests {
       "time".to_string(),
       vec!["RUSTSEC-2020-0071".to_string()],
     )]);
-    let composed = entry(&bump(), &advisories);
+    let composed = entry(&advisories, &bump());
     assert_eq!(composed.heading, Heading::Security);
     assert_eq!(
       composed.body,

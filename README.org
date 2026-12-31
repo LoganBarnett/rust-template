@@ -153,11 +153,13 @@ clicks, no drift between what you think is protected and what actually is.
 
 *** Scheduled dependency bumps
 
-A daily =dependency-bump= workflow runs =cargo update=, classifies each bump
-with =cargo audit=, writes the changelog entries, and merges its own pull
-request once CI passes.  Holds live under =[workspace.metadata.dependency-bump]=
-in =Cargo.toml=.  The same bump runs locally with =just dependency-bump=, left
-in the working tree for review.
+A daily =dependency-bump= workflow runs =cargo update= and =nix flake update=.
+It classifies each crate bump with =cargo audit=, writes the changelog entries,
+and merges its own pull request once CI passes.  Holds live under
+=[workspace.metadata.dependency-bump]= in =Cargo.toml=.  A hold names a crate or
+a flake input.  The same bump runs locally with =just dependency-bump=, left in
+the working tree for review.  =--ecosystem cargo= or =--ecosystem flake= bumps
+one lockfile alone.
 
 *** Merge when green
 

@@ -6,12 +6,12 @@ name: Dependency bump (reusable)
 #
 # The tool half (the `dependency-bump` package on the rust-template flake,
 # built from crates/dependency-bump-*) owns the working-tree
-# transformation: `cargo update` across the workspace, hold re-pinning from
-# the workspace manifest's `[workspace.metadata.dependency-bump]` table,
-# Security/Maintenance classification via `cargo audit`, and the CHANGELOG
-# entries.  This workflow owns everything with a remote side effect: the
-# commit, the branch push, the PR, the CI dispatch, the merge, and the
-# publish dispatch.
+# transformation: `cargo update` across the workspace, `nix flake update` across
+# the flake's inputs, the holds from the workspace manifest's
+# `[workspace.metadata.dependency-bump]` table, Security/Maintenance
+# classification via `cargo audit`, and the CHANGELOG entries.  This workflow
+# owns everything with a remote side effect: the commit, the branch push, the
+# PR, the CI dispatch, the merge, and the publish dispatch.
 #
 # Everything runs on GITHUB_TOKEN — no PAT, no per-project setup.  That
 # shapes the flow in two documented ways:

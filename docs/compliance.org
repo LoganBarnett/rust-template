@@ -172,6 +172,9 @@ The three pins are:
 3. The release tag in each workflow caller under ~.github/workflows~.  Edit each
    ~uses:~ line by hand.
 
+The scheduled dependency bump moves the first two on its own.  It cannot edit a
+workflow caller, so the third waits for a sync.
+
 ** Verification
 
 After applying compliance changes, run the full build and test suite:
