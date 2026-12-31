@@ -61,6 +61,18 @@ outcome:
 ** Fixes
 ** Breaking
 ** Maintenance
+1. Bump bitflags from 2.13.3 to 2.13.4
+2. Bump js-sys from 0.3.108 to 0.3.109
+3. Bump serde_json from 1.0.157 to 1.0.158
+4. Bump syn from 3.0.12 to 3.0.14
+5. Bump thiserror from 2.0.27 to 2.0.28
+6. Bump thiserror-impl from 2.0.27 to 2.0.28
+7. Bump wasm-bindgen from 0.2.131 to 0.2.132
+8. Bump wasm-bindgen-futures from 0.4.81 to 0.4.82
+9. Bump wasm-bindgen-macro from 0.2.131 to 0.2.132
+10. Bump wasm-bindgen-macro-support from 0.2.131 to 0.2.132
+11. Bump wasm-bindgen-shared from 0.2.131 to 0.2.132
+12. Bump web-sys from 0.3.108 to 0.3.109
 ** Security
 * v0.166.0
 ** Maintenance
