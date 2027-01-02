@@ -237,16 +237,18 @@ jobs:
             [ -n "$run_id" ] && break
           done
           if [ -z "$run_id" ]; then
-            echo "::warning::could not find the dispatched CI run;" \
-              "leaving the PR for a human."
-            echo "conclusion=unknown" >> "$GITHUB_OUTPUT"
-            exit 0
+            # The PR's own checks can still turn green.  Only a failed run
+            # says nothing is going to merge it.
+            echo "::error::Could not find the dispatched CI run." \
+              "Bump PR #$PR_NUMBER is open and unmerged."
+            exit 1
           fi
           echo "Waiting on CI run $run_id..."
-          # Poll to completion (up to ~60 minutes); a run that never
-          # finishes is left for a human rather than merged blind.
+          # Each poll sleeps 30 seconds, so 480 polls wait four hours.  The
+          # ceiling is arbitrary.  It has to outlast the slowest CI run and
+          # fit under the six-hour job limit.
           conclusion=timeout
-          for _ in $(seq 1 120); do
+          for _ in $(seq 1 480); do
             info=$(gh run view "$run_id" --repo "$REPO" \
               --json status,conclusion \
               --jq '"\(.status)|\(.conclusion // "")"' 2>/dev/null || true)
@@ -258,10 +260,18 @@ jobs:
           done
           echo "CI for the bump concluded: ${conclusion:-unknown}"
           echo "conclusion=${conclusion:-unknown}" >> "$GITHUB_OUTPUT"
+          if [ "$conclusion" = "timeout" ]; then
+            # CI can still pass after this job quits.  That leaves a green
+            # PR, and only a failed run says nothing is going to merge it.
+            echo "::error::CI run $run_id outlasted the four-hour wait." \
+              "Bump PR #$PR_NUMBER is open and unmerged."
+            exit 1
+          fi
         env:
           REPO: ${{ github.repository }}
           CI_WORKFLOW: ${{ inputs.ci-workflow }}
           SHA: ${{ steps.push.outputs.sha }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Squash-merge on green

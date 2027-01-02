@@ -59,6 +59,9 @@ outcome:
 * Upcoming
 ** Added
 ** Fixes
+1. Scheduled dependency bumps merge on their own again when CI takes longer than
+   an hour.
+2. A scheduled dependency bump that gives up waiting on CI now fails its run.
 ** Breaking
 ** Maintenance
 ** Security
