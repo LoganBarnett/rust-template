@@ -2409,20 +2409,21 @@ spawn (via =foundation.lib=), so the one fix covers all consumers.
 
 The v1 hold table (~[workspace.metadata.dependency-bump]~ in the workspace
 ~Cargo.toml~, parsed by =crates/dependency-bump-lib=) supports only a flat
-exclusion: ~{ package, reason }~.  Two richer rules were the reason the tool
+exclusion: ~{ type, name, reason }~.  Two richer rules were the reason the tool
 became a Rust crate rather than a Bash script, and both belong on this same
 table:
 
 - /Coupled bumps/: "A does not bump unless B bumps in the same run" — e.g.
-  proc-macro pairs whose versions must advance together.  Shape sketch: ~{
-  package = "a", with = "b" }~; enforcement is a post-update check that reverts
-  A (the same ~--precise~ re-pin the hold path uses) when B did not move.
+  proc-macro pairs whose versions must advance together.  Shape sketch: ~{ type
+  = "crate", name = "a", with = "b" }~; enforcement is a post-update check that
+  reverts A (the same ~--precise~ re-pin the hold path uses) when B did not
+  move.
 - /Conditional holds/: "X stays held until the fix for issue #N is contained in
-  a release tag" — a hold that lifts itself.  Shape sketch: ~{ package = "x",
-  reason = "...", until-issue = "owner/repo#123" }~; the engine asks the forge
-  whether a release tag contains the fix commit and drops the hold when it does.
-  Needs network access and forge auth, so it must degrade to a plain hold when
-  offline.
+  a release tag" — a hold that lifts itself.  Shape sketch: ~{ type = "crate",
+  name = "x", reason = "...", until-issue = "owner/repo#123" }~; the engine asks
+  the forge whether a release tag contains the fix commit and drops the hold
+  when it does.  Needs network access and forge auth, so it must degrade to a
+  plain hold when offline.
 
 Probe outcome (recorded from the first live runs, 2026-07-31):
 

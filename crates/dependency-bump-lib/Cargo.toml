@@ -17,13 +17,12 @@ tracing = { workspace = true }
 serde = { workspace = true }
 # Semantic, per-operation error types for the engine.
 thiserror = { workspace = true }
-# Parses `cargo audit --json` into the advisory set.
+# Parses `cargo audit --json` into the advisory set, and flake.lock snapshots.
 serde_json = { workspace = true }
 # Parses Cargo.lock snapshots and the workspace manifest's hold table.
 toml = { workspace = true }
-
-[dev-dependencies]
-# Builds throwaway workspace fixtures for the engine tests.
+# Holds the lock a dry run asks nix to write, so the flake's own lock stays
+# untouched.  The engine tests also build their fixtures with it.
 tempfile = "3"
 
 [lints]

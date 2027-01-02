@@ -625,11 +625,14 @@ recipe = "dependabot-combine"
 # ---------------------------------------------------------------------------
 # Dependency bump (.github/workflows/dependency-bump.yml) — always emitted.
 #
-# This is the daily `cargo update` flow.  The compliance surface stops at this
-# wrapper and its delegation to rust-template's reusable-dependency-bump
-# workflow.  The engine is the `dependency-bump` package on the foundation
-# flake.  It is wired below and never emitted into a spawn.  Only the schedule's
-# presence is asserted, not its timing.  Spawns may re-stagger the cron.
+# This is the daily `cargo update` and `nix flake update` flow.  The compliance
+# surface stops at this wrapper and its delegation to rust-template's
+# reusable-dependency-bump workflow.  The engine is the `dependency-bump`
+# package on the foundation flake.  It is wired below and never emitted into a
+# spawn.  The hold table gets no check.  The engine parses it on every run and
+# fails on a malformed hold, so a check would only repeat that parser.  Only the
+# schedule's presence is asserted, not its timing.  Spawns may re-stagger the
+# cron.
 # ---------------------------------------------------------------------------
 
 [[check]]

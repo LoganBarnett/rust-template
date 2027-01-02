@@ -24,6 +24,9 @@
 }:
 writeShellApplication {
   name = "dependency-bump";
+  # `nix` is the one tool left to the host.  The host's own `nix` matches its
+  # daemon and writes the lock a hand-run `nix flake update` would.  A host
+  # that can run this wrapper already has it on PATH.
   runtimeInputs = [
     git
     rustToolchain

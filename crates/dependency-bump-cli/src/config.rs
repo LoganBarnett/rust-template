@@ -9,8 +9,45 @@
 //! `Option<String>` because `MergeConfig` already wraps every field in
 //! `Option` for the CLI layer, and a double `Option` parses awkwardly.
 
-use rust_template_dependency_bump_lib::{LogFormat, LogLevel};
+use rust_template_dependency_bump_lib::{
+  Ecosystem as Lockfile, LogFormat, LogLevel,
+};
 use rust_template_foundation::MergeConfig;
+use std::collections::BTreeSet;
+
+/// Which lockfiles a run bumps.
+#[derive(
+  Debug,
+  Clone,
+  Copy,
+  Default,
+  PartialEq,
+  Eq,
+  clap::ValueEnum,
+  serde::Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum Ecosystem {
+  /// Both lockfiles.
+  #[default]
+  All,
+  /// `Cargo.lock` alone, through `cargo update`.
+  Cargo,
+  /// `flake.lock` alone, through `nix flake update`.
+  Flake,
+}
+
+/// The lockfiles the flag selects.  `all` is a convenience of the command
+/// line.  The engine knows only the lockfiles themselves.
+impl From<Ecosystem> for BTreeSet<Lockfile> {
+  fn from(ecosystem: Ecosystem) -> Self {
+    match ecosystem {
+      Ecosystem::All => Self::from([Lockfile::Cargo, Lockfile::Flake]),
+      Ecosystem::Cargo => Self::from([Lockfile::Cargo]),
+      Ecosystem::Flake => Self::from([Lockfile::Flake]),
+    }
+  }
+}
 
 #[derive(Debug, Clone, MergeConfig)]
 pub struct Config {
@@ -18,6 +55,9 @@ pub struct Config {
   pub log_level: LogLevel,
   #[merge_config(common)]
   pub log_format: LogFormat,
+  /// Which lockfiles to bump: `all`, `cargo`, or `flake`.
+  #[merge_config(default = "Ecosystem::All")]
+  pub ecosystem: Ecosystem,
   /// Changelog file to update; skipped with a notice when absent.
   #[merge_config(default = "\"CHANGELOG.org\".to_string()")]
   pub changelog: String,

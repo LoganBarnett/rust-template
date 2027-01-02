@@ -1,7 +1,8 @@
 name: Dependency bump
 
-# The daily dependency bump.  `cargo update` is the signal, CI is the gate,
-# and the merge lands lockfile and changelog in one commit.  See
+# The daily dependency bump.  `cargo update` and `nix flake update` are the
+# signal, CI is the gate, and the merge lands lockfiles and changelog in one
+# commit.  See
 # rust-template's reusable-dependency-bump.yml for the flow and
 # `[workspace.metadata.dependency-bump]` in Cargo.toml for holds.
 on:

@@ -26,5 +26,10 @@ serde = { workspace = true }
 # Semantic, per-operation error types for the front-end.
 thiserror = { workspace = true }
 
+[dev-dependencies]
+# Gives each integration case its own scratch workspace and input
+# repositories, so the binary never bumps the checkout under test.
+tempfile = "3"
+
 [lints]
 workspace = true

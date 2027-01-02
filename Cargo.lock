@@ -3917,6 +3917,7 @@ dependencies = [
  "rust-template-dependency-bump-lib",
  "rust-template-foundation",
  "serde",
+ "tempfile",
  "thiserror 2.0.32",
  "tracing",
 ]

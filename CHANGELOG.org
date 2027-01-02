@@ -58,8 +58,21 @@ outcome:
 
 * Upcoming
 ** Added
+1. The scheduled dependency bump moves ~flake.lock~ along with ~Cargo.lock~, so
+   a spawn's ~foundation~ input follows rust-template with no sync.
+2. ~just dependency-bump --ecosystem cargo~ or ~--ecosystem flake~ bumps one
+   lockfile alone.
+3. A hold of type ~flake-input~ keeps a flake input at its locked revision.
 ** Fixes
+1. A held crate that cargo cannot re-pin now fails the dependency bump instead
+   of landing the held bump.
 ** Breaking
+1. Every hold under ~[workspace.metadata.dependency-bump]~ names its ~type~, and
+   ~package~ is now ~name~.  Rewrite ~{ package = "foo", reason = "..." }~ as ~{
+   type = "crate", name = "foo", reason = "..." }~.  The bump fails on an entry
+   in the old shape.
+2. A hold that names no package in ~Cargo.lock~ now fails the dependency bump.
+   Correct the name or remove the hold.
 ** Maintenance
 ** Security
 * v0.170.0

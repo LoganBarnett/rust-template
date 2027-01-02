@@ -1,30 +1,16 @@
-//! Lockfile snapshots and the bump diff.
+//! Lock snapshots and the bump diff.
 //!
-//! The engine reads Cargo.lock before and after `cargo update` and derives
-//! what moved from the two snapshots.  The lockfile is the one place the
-//! resolved versions cannot be reworded out from under us.  Parsing the TOML
-//! rather than scraping a diff keeps multi-version packages and formatting
-//! noise out of the signal.
+//! The engine reads a lockfile before and after its update and derives what
+//! moved from the two snapshots.  The lockfile is the one place the resolved
+//! versions cannot be reworded out from under us.  [`crate::cargo_lock`] and
+//! [`crate::flake_lock`] each read their own lockfile into the snapshot this
+//! module compares.
 
-use crate::error::DependencyBumpError;
-use serde::Deserialize;
 use std::collections::BTreeMap;
-use std::path::Path;
 
-/// Resolved versions per package name, each list sorted.
+/// What each locked name resolves to, each list sorted.  A crate can resolve
+/// to several versions at once.  A flake input resolves to one revision.
 pub type Snapshot = BTreeMap<String, Vec<String>>;
-
-#[derive(Debug, Deserialize)]
-struct Lockfile {
-  #[serde(default)]
-  package: Vec<LockedPackage>,
-}
-
-#[derive(Debug, Deserialize)]
-struct LockedPackage {
-  name: String,
-  version: String,
-}
 
 /// One package that moved: `from` → `to`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,39 +18,6 @@ pub struct Bump {
   pub name: String,
   pub from: String,
   pub to: String,
-}
-
-/// Parses the lockfile into a snapshot of resolved versions.
-pub fn snapshot(lockfile_path: &Path) -> Result<Snapshot, DependencyBumpError> {
-  std::fs::read_to_string(lockfile_path)
-    .map_err(|source| DependencyBumpError::LockfileReadError {
-      path: lockfile_path.to_path_buf(),
-      source,
-    })
-    .and_then(|text| {
-      toml::from_str::<Lockfile>(&text).map_err(|source| {
-        DependencyBumpError::LockfileParseError {
-          path: lockfile_path.to_path_buf(),
-          source,
-        }
-      })
-    })
-    .map(|lockfile| {
-      lockfile.package.into_iter().fold(
-        Snapshot::new(),
-        |mut snapshot, package| {
-          snapshot
-            .entry(package.name)
-            .or_default()
-            .push(package.version);
-          snapshot
-        },
-      )
-    })
-    .map(|mut snapshot| {
-      snapshot.values_mut().for_each(|versions| versions.sort());
-      snapshot
-    })
 }
 
 /// The packages whose resolved version set changed between two snapshots,
@@ -176,33 +129,5 @@ mod tests {
         to: "2.0.75".to_string(),
       }]
     );
-  }
-
-  #[test]
-  fn parses_a_lockfile_into_a_snapshot() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("Cargo.lock");
-    std::fs::write(
-      &path,
-      r#"
-        version = 4
-
-        [[package]]
-        name = "serde"
-        version = "1.0.200"
-
-        [[package]]
-        name = "syn"
-        version = "2.0.60"
-
-        [[package]]
-        name = "syn"
-        version = "1.0.109"
-      "#,
-    )
-    .unwrap();
-    let snapshot = snapshot(&path).unwrap();
-    assert_eq!(snapshot["serde"], vec!["1.0.200"]);
-    assert_eq!(snapshot["syn"], vec!["1.0.109", "2.0.60"]);
   }
 }
