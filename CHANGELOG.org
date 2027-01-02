@@ -58,6 +58,8 @@ outcome:
 
 * Upcoming
 ** Added
+1. Release artifact builds in CI finish sooner because independent Nix
+   derivations build in parallel.
 ** Fixes
 ** Breaking
 ** Maintenance
