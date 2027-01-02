@@ -61,6 +61,20 @@ outcome:
 ** Fixes
 ** Breaking
 ** Maintenance
+1. Bump async-trait from 0.1.95 to 0.1.96
+2. Bump cc from 1.16.0 to 1.17.0
+3. Bump find-msvc-tools from 0.1.18 to 0.1.19
+4. Bump gix-imara-diff from 0.3.4 to 0.3.5
+5. Bump gix-macros from 0.2.2 to 0.2.3
+6. Bump jiff from 1.1.1 to 1.2.0
+7. Bump jiff-core from 1.1.1 to 1.1.2
+8. Bump jiff-static from 1.1.1 to 1.2.0
+9. Bump jiff-tzdb from 1.0.0 to 1.0.1
+10. Bump ryu from 1.0.23 to 1.0.24
+11. Bump smallvec from 1.16.7 to 1.16.8
+12. Bump syn from 3.0.14 to 3.0.15
+13. Bump thiserror from 2.0.28 to 2.0.32
+14. Bump thiserror-impl from 2.0.28 to 2.0.32
 ** Security
 * v0.169.0
 ** Added
