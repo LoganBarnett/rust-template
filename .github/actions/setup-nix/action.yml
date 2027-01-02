@@ -35,12 +35,15 @@ runs:
     # `keep-outputs`/`keep-env-derivations` keep the `nix develop` devShell's
     # build inputs as GC roots so the toolchain closure (rustfmt, clippy,
     # changelog-roller, treefmt, ...) lands in the cached tarball.
+    # Nix defaults `max-jobs` to 1.  `auto` builds one derivation per core, so
+    # independent release targets build at once.
     - uses: nixbuild/nix-quick-install-action@v30
       with:
         nix_conf: |
           experimental-features = nix-command flakes
           keep-env-derivations = true
           keep-outputs = true
+          max-jobs = auto
 
     # `cache-nix-action` stores `/nix` in the GitHub Actions cache — no
     # external service or signing key, the Magic-Nix-Cache property worth
