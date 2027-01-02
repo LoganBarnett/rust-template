@@ -199,6 +199,11 @@ jobs:
   flake-checks:
     name: Flake checks
     runs-on: ubuntu-latest
+    # Measurement only.  Drop this before merging.  The job loads setup-nix
+    # from main, so the action's `max-jobs` cannot reach it from a pull
+    # request.
+    env:
+      NIX_CONFIG: max-jobs = auto
     steps:
       - uses: actions/checkout@v7
 

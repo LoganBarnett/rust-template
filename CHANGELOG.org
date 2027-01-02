@@ -58,6 +58,8 @@ outcome:
 
 * Upcoming
 ** Added
+1. CI builds independent Nix derivations in parallel, which shortens the release
+   artifact builds.
 ** Fixes
 ** Breaking
 ** Maintenance
