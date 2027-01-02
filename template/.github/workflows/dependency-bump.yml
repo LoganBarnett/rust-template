@@ -25,4 +25,4 @@ permissions:
 
 jobs:
   bump:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-dependency-bump.yml@v0.167.0
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-dependency-bump.yml@v0.168.0

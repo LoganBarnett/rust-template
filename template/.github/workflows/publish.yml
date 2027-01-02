@@ -24,4 +24,4 @@ permissions:
 
 jobs:
   publish:
-    uses: LoganBarnett/rust-template/.github/workflows/reusable-publish.yml@v0.167.0
+    uses: LoganBarnett/rust-template/.github/workflows/reusable-publish.yml@v0.168.0
